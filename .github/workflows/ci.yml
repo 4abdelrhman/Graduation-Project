@@ -1,14 +1,16 @@
 name: CI
 
 on:
+  # Push: only main. Phase branches are validated through pull requests, so a
+  # push to phase/N does not spawn a duplicate run for every branch.
   push:
     branches:
       - main
-      - "phase/**"
   pull_request:
     branches:
       - main
       - "phase/**"
+  workflow_dispatch:
 
 permissions:
   contents: read
