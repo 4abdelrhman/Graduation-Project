@@ -97,27 +97,6 @@ enough to identify a face.
 | Service | FastAPI, PostgreSQL or SQLite, WebSocket |
 | Edge deployment | ONNX / TensorRT / TFLite, 8-bit quantisation |
 
-## Project status
-
-A graduation project built in phases over two semesters. Each phase is specified before
-it is written, tested, and merged as one unit.
-
-| Phase | Focus | Status |
-|---|---|---|
-| 0 | Foundation — data contract, configuration, test harness | complete |
-| 1 | Capture and person detection | up next |
-| 2 | Tracking and pose estimation | planned |
-| 3 | Motion analysis and fall classification | planned |
-| 4 | Fall confirmation | planned |
-| 5 | Severity assessment and explainability | planned |
-| 6 | Alerts and event logging | planned |
-| 7 | Evaluation, robustness and demo | planned |
-| 8 | Multi-person tracking and roles | planned (optional) |
-
-Results will be reported against UP-Fall (subject-independent) and URFD (cross-dataset),
-including the false-alarm rate per monitored hour — the number that decides whether a
-caregiver would actually keep the system switched on.
-
 ## Getting started
 
 ```bash
@@ -157,17 +136,6 @@ phases/        the specification for each phase of work
 - [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md) — assumptions and their limits
 - [`PLAN.md`](PLAN.md) — design decisions, risks, phase map
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — how to contribute
-
-## Team
-
-| # | Name |
-|---|---|
-| 1 | Abdelrahman Ahmed Mohamed |
-| 2 | Ammar Osama Farouk |
-| 3 | Alaa Yasser Helmy |
-| 4 | Samia Mostafa |
-| 5 | Hamed Nader |
-| 6 | Abdullah Gamal Rabie |
 
 ## Data and privacy
 
