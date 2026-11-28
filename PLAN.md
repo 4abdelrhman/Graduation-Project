@@ -106,6 +106,18 @@ A task is done when all of these are true:
 5. It is measured if it affects a reported number.
 6. It is described in one paragraph of the thesis draft.
 
+### Build order
+
+The repo is built **one phase at a time**, in order. That is a hard rule, not a
+preference — a half-created scaffold is harder to work in than an empty one.
+
+1. Only work on the current phase branch.
+2. Create only the files that phase's `PLAN.md` lists.
+3. Need something not listed? Add it to that phase's plan first, then create it.
+4. Never create an empty package, placeholder module or config for a future phase.
+5. A phase ends green: `pytest`, `ruff`, and one artefact a human can look at.
+6. The next phase starts by reusing what the previous one built — it does not rewrite it.
+
 ## 6. Data contract — freeze in Phase 0
 
 One JSON object per line, one line per frame per tracked person.
@@ -178,34 +190,37 @@ Event record:
 
 ## 7. Repository layout
 
+**Build rule: a file exists only once a phase needs it.** The repo grows one phase at a
+time. Nothing is pre-created for a later phase — no empty packages, no placeholder
+modules. If a path is named in a phase plan but missing from disk, that phase has not
+started yet.
+
+Exists today (end of Phase 0):
+
 ```
 PLAN.md              this file
-phases/              one PLAN.md per phase
-configs/             default, joints, severity, zones
-contracts/           JSON schema + example records (frozen)
-src/common/          types, config, logging
-src/capture/         S1 playback / live
-src/detect/          S2 YOLOv8 person detection
-src/track/           S3 ByteTrack + roles
-src/pose/            S4 MediaPipe, joint map, Kalman
-src/window/          S5 motion gate, windowing, STFT
-src/models/          S6 1D-CNN, CNN+LSTM, multi-head attention
-src/train/           splits, pretraining, fine-tuning, augmentation
-src/confirm/         S7 rules, calibration, state machine
-src/assess/          S8 fall type, severity, fragility, reason
-src/explain/         S9 Grad-CAM, per-joint occlusion
-src/alert/           S10 alert v1 / v2, dispatcher, tiers
-src/log/             S12 event store
-src/service/         FastAPI app, WebSocket
-src/privacy/         X5 redaction
-src/eval/            harness, metrics, ablations, cross-dataset
-src/edge/            quantisation, latency benchmark
-src/app/             pipeline entry point, demo UI
+phases/              one PLAN.md per phase — the executable spec
+configs/             default.yaml (joints/severity/zones arrive with their phase)
+contracts/           frame contract + examples (window/event arrive with theirs)
+src/common/          types, config, logging, jsonl
+src/app/             pipeline entry point
 tests/               pytest suite
-docs/                architecture, datasets, assumptions, reference
+docs/                architecture, datasets, assumptions, github setup
 data/                dataset mount points (contents never committed)
-figures/             current figures
 ```
+
+Created by later phases, **when that phase starts**:
+
+| Phase | Creates |
+|---|---|
+| 1 | `src/capture/`, `src/detect/`, `scripts/inspect_frames.py` |
+| 2 | `src/track/`, `src/pose/`, `configs/joints.yaml`, `scripts/walking_skeleton.py` |
+| 3 | `src/window/`, `src/models/`, `src/train/`, `src/eval/metrics.py` |
+| 4 | `src/confirm/`, `configs/zones.yaml` |
+| 5 | `src/assess/`, `src/explain/`, `configs/severity.yaml` |
+| 6 | `src/alert/`, `src/log/`, `src/service/` |
+| 7 | `src/eval/` (full), `src/edge/`, `src/privacy/`, `src/app/demo_ui.py` |
+| 8 | `src/track/roles.py`, `src/track/resident_lock.py`, `src/alert/assistance.py` |
 
 ## 8. Known risks — recorded, not silently changed
 

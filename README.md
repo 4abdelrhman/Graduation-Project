@@ -66,24 +66,27 @@ python -m src.app.pipeline --help
 
 ## Repository layout
 
+The repo grows one phase at a time: a file exists only once a phase needs it. Nothing is
+pre-created for a future phase.
+
 ```
-PLAN.md              master plan: decisions, phase map, conventions
+PLAN.md              master plan: decisions, build rule, phase map
 phases/              one PLAN.md per phase — the executable spec
-configs/             default, joints, severity, zones
+configs/             default.yaml now; more when their phase starts
 contracts/           frozen data contract (JSON schema + example records)
-src/                 implementation (built up phase by phase)
+src/common/          shared types, config, logging, JSONL
+src/app/             pipeline entry point
 tests/               pytest suite
-docs/                architecture, datasets, assumptions, references
+docs/                architecture, datasets, assumptions, github setup
 data/                dataset mount points — contents are never committed
-figures/             current figures (regenerated in Phase 7)
 ```
 
 ## Phase status
 
 | Phase | Branch | Status |
 |---|---|---|
-| 0 — Foundation | `phase/0-foundation` | in progress |
-| 1 — Capture & Detection | `phase/1-capture-detection` | pending |
+| 0 — Foundation | `phase/0-foundation` | code done, datasets pending |
+| 1 — Capture & Detection | `phase/1-capture-detection` | next |
 | 2 — Tracking & Pose | `phase/2-tracking-pose` | pending |
 | 3 — Motion & Classification | `phase/3-motion-classification` | pending |
 | 4 — Confirmation | `phase/4-confirmation` | pending |
