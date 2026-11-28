@@ -1,7 +1,10 @@
 # Patient Fall Detection & Behavior Analytics for the Elderly
 
-Camera-based fall detection, severity assessment and explainable alerting for care
-homes and hospital wards — no wearable, no depth sensor, no cooperation from the
+[![CI](https://github.com/4abdelrhman/Graduation-Project/actions/workflows/ci.yml/badge.svg)](https://github.com/4abdelrhman/Graduation-Project/actions/workflows/ci.yml)
+
+A camera-based system that detects falls in care homes and hospital wards, estimates how
+serious the fall is, and alerts a caregiver with an explanation of *why* it fired — using
+a single ordinary RGB camera. No wearable, no depth sensor, and no cooperation from the
 resident required.
 
 > **Research prototype.** This system is not a medical device. It does not diagnose
@@ -12,120 +15,148 @@ resident required.
 Department of Information Technology · Academic year 2026–2027
 Supervisor: **Dr. Mona M. Soliman**
 
-## Start here (team)
+---
 
-The repo is built **one phase at a time**. A folder or file exists only once its phase
-needs it — there are no placeholders for later phases. Please don't create them.
+## The problem
 
-```bash
-git clone git@github.com:4abdelrhman/Graduation-Project.git
-cd Graduation-Project
-python -m venv .venv
-.venv\Scripts\activate          # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
-pytest -q                       # should be green
+Falls are one of the most common and most dangerous events in elderly care. A resident
+who is found hours after a fall has a far worse outcome than one who is found in minutes.
+
+The usual solutions all ask something of the resident: a wearable that must be worn and
+charged, a pressure mat that must be installed, a pendant that must be pressed. The
+person most likely to fall is often the least likely to wear, charge or press anything.
+
+This project asks a different question: **what can a camera that is already in the room
+tell us, without asking the resident for anything?**
+
+## How it works
+
+A fixed camera is processed as a pipeline of six stages. Each stage has a single job and
+hands a well-defined record to the next one.
+
+```
+ camera ──▶ detect ──▶ track ──▶ pose ──▶ window ──▶ classify
+            YOLOv8    ByteTrack  MediaPipe  2 s STFT   CNN + LSTM
+                                                          │
+                                        ┌─────────────────┘
+                                        ▼
+                                   confirmation
+                          probability + 3 context tests
+                                        │
+                     rejected ──────────┴────────── confirmed
+                        │                              │
+                     logged                    severity + explanation
+                                                       │
+                                          alert v1 (3–5 s) ──▶ alert v2 (≤ 60 s)
 ```
 
-Then:
+1. **Detect** — YOLOv8 finds each person in the frame.
+2. **Track** — ByteTrack keeps a stable identity, so a visitor crossing the room cannot
+   be mistaken for the resident.
+3. **Pose** — MediaPipe extracts a 33-landmark skeleton, reduced to a canonical 17-joint
+   body model and smoothed with a Kalman filter.
+4. **Window** — motion is cut into 2-second windows with 50 % overlap and converted to a
+   time–frequency representation (STFT).
+5. **Classify** — a PyTorch sequence model scores each window as fall or activity of
+   daily living, and predicts the fall direction.
+6. **Confirm** — a high probability alone is not enough. The system also requires
+   evidence: the person ended up in the floor zone, the descent was fast, and they stayed
+   still afterwards. This is what separates a fall from a fast sit-down.
 
-1. Read [`PLAN.md`](PLAN.md) — locked decisions, build rule, phase map.
-2. Open the plan for the current phase under `phases/` — that is your task list.
-3. Cut a task branch from the phase branch:
-   ```bash
-   git switch -c phase/1/<your-name>-<task> origin/phase/1-capture-detection
-   ```
-4. Open a PR into the **phase branch**, never into `main`. See
-   [`CONTRIBUTING.md`](CONTRIBUTING.md).
+## What makes it different
 
-| Now | Next |
-|---|---|
-| Phase 0 — foundation (complete) | Phase 1 — capture & detection |
+**Two alerts, on purpose.** A caregiver gets a short "fall detected" alert within
+3–5 seconds, then a richer update within a minute with the fall type, severity and a
+one-line reason. The fast alert never waits for the analysis.
 
-The official proposal PDFs are **not** in this repository (they contain names, student
-IDs and emails). Ask the project owner for a copy.
+**A severity score you can audit.** Falls are scored 0–10 from five transparent signals
+— impact, time to first movement, orientation, location and whether the resident tried to
+get up — adjusted for frailty. It is a documented rule index, not a black box, and it is
+always labelled provisional.
 
-## What it does
+**Explanations, not just numbers.** Temporal Grad-CAM shows which part of the motion drove
+the decision, and per-joint attribution ranks which body parts mattered most. A caregiver
+can see the reasoning instead of trusting a probability.
 
-A fixed RGB camera is replayed at true frame rate (or read live) and processed in six
-phases:
+**Privacy by design.** Frames are processed in memory and never stored. What is kept is
+skeletons, bounding boxes, timestamps and event text — enough to audit a decision, not
+enough to identify a face.
 
-1. **Capture + person detection** — YOLOv8 finds each person, frame timestamps are
-   derived from `frame_index / fps`, never wall clock.
-2. **Tracking + pose** — ByteTrack keeps identities, MediaPipe Pose yields 33
-   landmarks, harmonised to a canonical 17-joint skeleton and smoothed with a Kalman
-   filter.
-3. **Motion analysis + classification** — 2-second windows with 50 % overlap pass
-   through a motion gate and STFT, then a 1D-CNN / CNN+LSTM sequence model produces
-   class probabilities.
-4. **Confirmation** — classifier probability plus three context tests (impact zone,
-   descent velocity, post-impact inactivity) decide confirmed vs rejected.
-5. **Assessment + XAI** — fall type, a transparent 0–10 severity index with a resident
-   fragility modifier, a written reason string, temporal Grad-CAM and per-joint
-   occlusion attribution.
-6. **Alerts + logging** — a fast "fall detected" alert (target 3–5 s), an enriched
-   type/tier/reason update (target ≤ 60 s), and an auditable event record.
-
-Multi-person tracking keeps a visitor from corrupting the resident's assessment.
-
-## Stack
+## Technology
 
 | Layer | Choice |
 |---|---|
 | Language | Python 3.11 |
-| Detection / tracking | Ultralytics YOLOv8 + ByteTrack |
-| Pose | MediaPipe Pose (33 → 17 joints) |
-| Filtering | Kalman filter (FilterPy) |
-| Deep learning | **PyTorch + torchvision** — 1D-CNN, CNN+LSTM, multi-head CNN + attention |
-| Signal processing | STFT windowing with a motion gate |
+| Person detection | Ultralytics YOLOv8 |
+| Multi-person tracking | ByteTrack |
+| Pose estimation | MediaPipe Pose (33 → 17 joints) |
+| Smoothing | Kalman filter (FilterPy) |
+| Deep learning | **PyTorch + torchvision** — 1D-CNN, CNN+LSTM, multi-head CNN with attention |
+| Signal processing | STFT with a motion gate |
 | Explainability | Temporal Grad-CAM, per-joint occlusion |
-| Service | FastAPI, PostgreSQL or SQLite event store, WebSocket |
-| Edge | ONNX / TensorRT / TFLite, 8-bit quantisation |
-| Demo UI | Streamlit (optional caregiver dashboard) |
+| Service | FastAPI, PostgreSQL or SQLite, WebSocket |
+| Edge deployment | ONNX / TensorRT / TFLite, 8-bit quantisation |
 
-## Quick start
+## Project status
+
+A graduation project built in phases over two semesters. Each phase is specified before
+it is written, tested, and merged as one unit.
+
+| Phase | Focus | Status |
+|---|---|---|
+| 0 | Foundation — data contract, configuration, test harness | complete |
+| 1 | Capture and person detection | up next |
+| 2 | Tracking and pose estimation | planned |
+| 3 | Motion analysis and fall classification | planned |
+| 4 | Fall confirmation | planned |
+| 5 | Severity assessment and explainability | planned |
+| 6 | Alerts and event logging | planned |
+| 7 | Evaluation, robustness and demo | planned |
+| 8 | Multi-person tracking and roles | planned (optional) |
+
+Results will be reported against UP-Fall (subject-independent) and URFD (cross-dataset),
+including the false-alarm rate per monitored hour — the number that decides whether a
+caregiver would actually keep the system switched on.
+
+## Getting started
 
 ```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
+git clone https://github.com/4abdelrhman/Graduation-Project.git
+cd Graduation-Project
 
-pip install -e ".[dev]"          # core + test tooling (no heavy CV deps)
-pip install -e ".[dev,vision,ml,service,app]"   # full stack, when you need it
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+
+pip install -e ".[dev]"                          # core + tests
+pip install -e ".[dev,vision,ml,service,app]"    # full stack
 
 pytest -q
 python -m src.app.pipeline --help
 ```
 
+Datasets are not included. [`docs/DATASETS.md`](docs/DATASETS.md) lists what is used,
+where to request it, and the licence terms. `python scripts/check_datasets.py` reports
+what is already present locally.
+
 ## Repository layout
 
-The repo grows one phase at a time: a file exists only once a phase needs it. Nothing is
-pre-created for a future phase.
-
 ```
-PLAN.md              master plan: decisions, build rule, phase map
-phases/              one PLAN.md per phase — the executable spec
-configs/             default.yaml now; more when their phase starts
-contracts/           frozen data contract (JSON schema + example records)
-src/common/          shared types, config, logging, JSONL
-src/app/             pipeline entry point
-tests/               pytest suite
-docs/                architecture, datasets, assumptions, github setup
-data/                dataset mount points — contents are never committed
+configs/       tunable settings (thresholds, window sizes, joint maps)
+contracts/     the data contract: JSON schemas and example records
+src/           implementation, one package per pipeline stage
+tests/         pytest suite
+docs/          architecture, datasets, assumptions
+data/          dataset mount points — contents are never committed
+phases/        the specification for each phase of work
 ```
 
-## Phase status
+## Documentation
 
-| Phase | Branch | Status |
-|---|---|---|
-| 0 — Foundation | `phase/0-foundation` | code done, datasets pending |
-| 1 — Capture & Detection | `phase/1-capture-detection` | next |
-| 2 — Tracking & Pose | `phase/2-tracking-pose` | pending |
-| 3 — Motion & Classification | `phase/3-motion-classification` | pending |
-| 4 — Confirmation | `phase/4-confirmation` | pending |
-| 5 — Assessment & XAI | `phase/5-assessment-xai` | pending |
-| 6 — Alerts & Logging | `phase/6-alerts-logging` | pending |
-| 7 — Evaluation & Demo | `phase/7-evaluation-demo` | pending |
-| 8 — Multi-person (optional) | `phase/8-multi-person` | pending |
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — stages, data flow, event lifecycle
+- [`docs/DATASETS.md`](docs/DATASETS.md) — datasets, roles and licences
+- [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md) — assumptions and their limits
+- [`PLAN.md`](PLAN.md) — design decisions, risks, phase map
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — how to contribute
 
 ## Team
 
@@ -138,25 +169,20 @@ data/                dataset mount points — contents are never committed
 | 5 | Hamed Nader |
 | 6 | Abdullah Gamal Rabie |
 
-## Documentation
-
-- [`PLAN.md`](PLAN.md) — master plan and phase index
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — nodes, data flow, event lifecycle
-- [`docs/DATASETS.md`](docs/DATASETS.md) — datasets, roles, licences
-- [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md) — running list of assumptions
-- [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md) — repository, branch protection, "only I merge"
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — branch model, commits, review rules
-
 ## Data and privacy
 
-No raw video, dataset clip, extracted frame or trained checkpoint is committed. The
-system stores silhouettes, keypoints and event metadata only; frames live in memory.
-Dataset licences are listed in [`docs/DATASETS.md`](docs/DATASETS.md) and are the
-responsibility of whoever downloads them.
+No raw video, dataset clip, extracted frame or trained model is committed to this
+repository. The system keeps skeletons, bounding boxes, timestamps and event metadata;
+video frames live in memory only.
+
+The datasets used are research-only and are the responsibility of whoever downloads them.
+They are never redistributed here.
 
 ## Licence
 
-AGPL-3.0-or-later. This project uses Ultralytics YOLOv8, which is licensed under
-AGPL-3.0; a network-deployed derivative must therefore also be AGPL-3.0. If a
-permissive licence is required, replace YOLOv8 with an Apache-2.0 detector (e.g.
-YOLOX) or obtain a commercial Ultralytics licence.
+[AGPL-3.0-or-later](LICENSE).
+
+This project uses Ultralytics YOLOv8, which is licensed under AGPL-3.0. A network-deployed
+derivative must therefore also be AGPL-3.0. If a permissive licence is required, YOLOv8
+can be replaced with an Apache-2.0 detector such as YOLOX, or a commercial Ultralytics
+licence obtained.

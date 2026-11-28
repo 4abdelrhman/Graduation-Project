@@ -1,5 +1,24 @@
 # Contributing
 
+## First-time setup
+
+```bash
+git clone git@github.com:4abdelrhman/Graduation-Project.git
+cd Graduation-Project
+
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+
+pip install -e ".[dev]"          # core + test tooling, no heavy CV dependencies
+pytest -q                        # should be green before you start
+```
+
+Then read [`PLAN.md`](PLAN.md) for the design decisions and the build rule, and open the
+plan for the phase you are working on under `phases/` — that is your task list.
+
+The repository is built **one phase at a time**: a folder or file exists only once its
+phase needs it. There are no placeholders for future phases; please don't create them.
+
 ## Branch model
 
 `main` is protected and always green. Nobody pushes to it directly.
