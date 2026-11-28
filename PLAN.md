@@ -5,7 +5,7 @@
 **Department:** Information Technology · **Academic year:** 2026–2027
 **Supervisor:** Dr. Mona M. Soliman
 **Team:** 6 students · **Duration:** 2 semesters
-**Status:** Implementation — Phase 0
+**Status:** Foundation complete — Phase 1 next
 
 ---
 
@@ -59,7 +59,7 @@ self-contained: an agent can be handed that file alone and execute it.
 
 | Phase | Plan file | Branch | Weeks | Output | Gate |
 |---|---|---|---|---|---|
-| 0 — Foundation | [`phases/00-foundation/PLAN.md`](phases/00-foundation/PLAN.md) | `phase/0-foundation` | 1 | repo, env, data contract, datasets, CI | `pytest` green, contract frozen |
+| 0 — Foundation (done) | — | — | 1 | repo, env, data contract, datasets, CI | `pytest` green, contract frozen |
 | 1 — Capture & Detection | [`phases/01-capture-detection/PLAN.md`](phases/01-capture-detection/PLAN.md) | `phase/1-capture-detection` | 2 | frames + person boxes as JSONL | fps-correct, detections on 3 clips |
 | 2 — Tracking & Pose | [`phases/02-tracking-pose/PLAN.md`](phases/02-tracking-pose/PLAN.md) | `phase/2-tracking-pose` | 3 | `track_id` + 17 joints + `pose_valid` | skeleton overlay + walking-skeleton demo |
 | 3 — Motion & Classification | [`phases/03-motion-classification/PLAN.md`](phases/03-motion-classification/PLAN.md) | `phase/3-motion-classification` | 5 | 2 s windows + class probabilities | model beats baseline ladder |
@@ -240,7 +240,6 @@ can discuss them honestly. They do **not** change the locked decisions.
 
 ## 9. Phase index
 
-- [Phase 0 — Foundation](phases/00-foundation/PLAN.md)
 - [Phase 1 — Capture & Detection](phases/01-capture-detection/PLAN.md)
 - [Phase 2 — Tracking & Pose](phases/02-tracking-pose/PLAN.md)
 - [Phase 3 — Motion & Classification](phases/03-motion-classification/PLAN.md)
