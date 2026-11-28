@@ -12,6 +12,38 @@ resident required.
 Department of Information Technology · Academic year 2026–2027
 Supervisor: **Dr. Mona M. Soliman**
 
+## Start here (team)
+
+The repo is built **one phase at a time**. A folder or file exists only once its phase
+needs it — there are no placeholders for later phases. Please don't create them.
+
+```bash
+git clone git@github.com:4abdelrhman/Graduation-Project.git
+cd Graduation-Project
+python -m venv .venv
+.venv\Scripts\activate          # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+pytest -q                       # should be green
+```
+
+Then:
+
+1. Read [`PLAN.md`](PLAN.md) — locked decisions, build rule, phase map.
+2. Open the plan for the current phase under `phases/` — that is your task list.
+3. Cut a task branch from the phase branch:
+   ```bash
+   git switch -c phase/1/<your-name>-<task> origin/phase/1-capture-detection
+   ```
+4. Open a PR into the **phase branch**, never into `main`. See
+   [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+| Now | Next |
+|---|---|
+| Phase 0 — foundation (complete) | Phase 1 — capture & detection |
+
+The official proposal PDFs are **not** in this repository (they contain names, student
+IDs and emails). Ask the project owner for a copy.
+
 ## What it does
 
 A fixed RGB camera is replayed at true frame rate (or read live) and processed in six
