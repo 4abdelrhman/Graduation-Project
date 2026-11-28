@@ -1,0 +1,27 @@
+# Normalise line endings to LF in the repository.
+* text=auto eol=lf
+
+# Binary assets — never diff or merge as text.
+*.pdf   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.webp  binary
+*.mp4   binary
+*.avi   binary
+*.mov   binary
+*.mkv   binary
+*.onnx  binary
+*.pt    binary
+*.pth   binary
+*.h5    binary
+*.tflite binary
+
+# Text assets that must stay readable in diffs.
+*.svg   text
+*.ipynb text
+*.md    text
+*.yaml  text
+*.yml   text

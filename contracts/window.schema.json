@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pfd.local/schemas/window.schema.json",
+  "title": "WindowRecord",
+  "description": "A 2-second window with 50 % overlap, emitted per track.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "window_id",
+    "video_id",
+    "subject_id",
+    "track_id",
+    "t_start",
+    "t_end",
+    "motion_energy",
+    "gated"
+  ],
+  "properties": {
+    "window_id": { "type": "string", "minLength": 1 },
+    "video_id": { "type": "string", "minLength": 1 },
+    "subject_id": { "type": "string", "minLength": 1 },
+    "track_id": { "type": "integer", "minimum": 0 },
+    "t_start": { "type": "number", "minimum": 0 },
+    "t_end": { "type": "number", "exclusiveMinimum": 0 },
+    "motion_energy": { "type": "number", "minimum": 0 },
+    "gated": { "type": "boolean" }
+  }
+}

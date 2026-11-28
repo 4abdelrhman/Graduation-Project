@@ -1,0 +1,71 @@
+# Default configuration. Every tunable lives here.
+# `null` means "not calibrated yet" — a later phase fills it in and commits the value.
+
+capture:
+  fps_fallback: 30
+  max_frames: null
+
+detect:
+  model: yolov8n.pt
+  conf: 0.40
+  iou: 0.50
+  classes: [0]          # COCO person
+
+track:
+  mode: single          # single | multi
+  tracker: bytetrack.yaml
+  max_age: 30
+
+pose:
+  model: mediapipe
+  min_detection_confidence: 0.50
+  min_tracking_confidence: 0.50
+  visibility_threshold: 0.30
+  joints: 17
+  kalman:
+    enabled: true
+    process_noise: 1.0e-4
+    measurement_noise: 1.0e-2
+
+window:
+  length_s: 2.0
+  overlap: 0.5          # hop = 1.0 s
+  min_fill: 0.5         # keep a trailing partial window only if >= 50 % full
+  motion_gate:
+    enabled: true
+    energy_thr: null    # set by Phase 4 calibration
+
+model:
+  name: cnn_lstm         # cnn1d | cnn_lstm | multihead_cnn_attn
+  input: stft
+  checkpoint: null
+  seed: 0
+  batch_size: 32
+  epochs: 60
+  learning_rate: 1.0e-3
+
+confirm:
+  candidate_thr: 0.50
+  p_thr: null           # set by Phase 4 calibration
+  min_tests: 2
+  inactivity_s: null
+  descent_v_thr: null
+  cooldown_s: 10.0
+
+assess:
+  low_conf_thr: null
+  provisional: true
+
+alerts:
+  v1_target_s: [3, 5]
+  v2_target_s: 60
+  channels: [console, ui]
+
+storage:
+  event_store: sqlite   # sqlite | postgres
+  sqlite_path: results/events.db
+  postgres_url: null
+
+privacy:
+  store_raw_video: false
+  redact_display: true

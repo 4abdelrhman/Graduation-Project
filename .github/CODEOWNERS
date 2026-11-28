@@ -1,0 +1,18 @@
+# CODEOWNERS
+#
+# Every path is owned by the repository owner. CODEOWNERS can *request* review,
+# but on a personal GitHub account it cannot block a merge. If the requirement is
+# literally "only I can merge", use a GitHub Organization with a `maintainers`
+# team and protect `main` against that team — see docs/GITHUB_SETUP.md.
+#
+# Replace @4abdelrhman below with the org/team handle you actually use,
+# for example: * @your-org/maintainers
+
+*       @4abdelrhman
+
+# The frozen data contract needs the owner's review even for a one-line change.
+/contracts/                     @4abdelrhman
+/configs/                       @4abdelrhman
+/phases/                        @4abdelrhman
+/PLAN.md                        @4abdelrhman
+/.github/                       @4abdelrhman

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pfd.local/schemas/event.schema.json",
+  "title": "EventRecord",
+  "description": "A confirmed or rejected candidate, with alert timestamps and delivery status.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "video_id",
+    "subject_id",
+    "track_id",
+    "t_candidate",
+    "t_confirmed",
+    "outcome",
+    "evidence",
+    "fall_type",
+    "severity_score",
+    "severity_tier",
+    "reason",
+    "low_confidence",
+    "alert_v1",
+    "alert_v2",
+    "acknowledged_at"
+  ],
+  "properties": {
+    "event_id": { "type": "string", "minLength": 1 },
+    "video_id": { "type": "string", "minLength": 1 },
+    "subject_id": { "type": "string", "minLength": 1 },
+    "track_id": { "type": "integer", "minimum": 0 },
+    "t_candidate": { "type": "number", "minimum": 0 },
+    "t_confirmed": { "type": ["number", "null"], "minimum": 0 },
+    "outcome": { "enum": ["confirmed", "rejected"] },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "fall_type": {
+      "type": ["string", "null"],
+      "enum": ["forward", "backward", "lateral", "chair", "unknown", null]
+    },
+    "severity_score": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 10
+    },
+    "severity_tier": {
+      "type": ["string", "null"],
+      "enum": ["low", "moderate", "high", null]
+    },
+    "reason": { "type": ["string", "null"] },
+    "low_confidence": { "type": "boolean" },
+    "alert_v1": {
+      "type": ["object", "null"],
+      "additionalProperties": true
+    },
+    "alert_v2": {
+      "type": ["object", "null"],
+      "additionalProperties": true
+    },
+    "acknowledged_at": { "type": ["number", "null"], "minimum": 0 }
+  }
+}

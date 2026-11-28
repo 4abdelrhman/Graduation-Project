@@ -1,0 +1,41 @@
+# Severity: a transparent 0-10 rule index, not a learned label and not a
+# clinical judgement. Every output must be labelled "provisional".
+# Source: PFD_Proposal.pdf §2, Patient Fall DetectionV2.pdf Feature 3.
+
+signals:
+  impact:
+    max: 3
+    description: >-
+      Peak downward hip velocity. When the camera is uncalibrated, use the fall
+      strategy (hands-first / knees-first) as a proxy and record the substitution.
+  time_to_first_movement:
+    max: 3
+    description: >-
+      Seconds between impact and the first meaningful movement of the resident.
+      Longer immobility scores higher.
+  impact_orientation:
+    max: 2
+    description: >-
+      Trunk orientation at impact. Backward / head-side scores worse than a
+      controlled forward fall.
+  zone:
+    max: 1
+    description: Hazardous area such as bathroom or stairs.
+  recovery_attempt:
+    max: 1
+    description: No attempt to get up = +1; an attempt = 0.
+
+tiers:
+  low:      [0, 3]
+  moderate: [4, 6]
+  high:     [7, 10]
+
+fragility_modifier:
+  robust:   0
+  moderate: 0
+  frail:    1        # raises the tier by one, never lowers it
+
+low_confidence:
+  threshold: null    # set in Phase 5
+  tier_bump: 1
+  label: low-confidence

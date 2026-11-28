@@ -1,0 +1,22 @@
+# Floor-zone polygons in normalised image coordinates: x, y in [0, 1].
+# Replace these placeholders with per-scene polygons during Phase 4 calibration.
+# A missing zone is not an error: the other two confirmation tests still apply.
+
+default:
+  floor:
+    - [0.05, 0.60]
+    - [0.95, 0.60]
+    - [0.95, 0.98]
+    - [0.05, 0.98]
+  hazardous: []
+
+# Example per-scene override:
+# upfall_s03:
+#   floor:
+#     - [0.10, 0.55]
+#     - [0.90, 0.55]
+#     - [0.90, 0.97]
+#     - [0.10, 0.97]
+#   hazardous:
+#     - name: bathroom
+#       polygon: [[0.70, 0.60], [0.95, 0.60], [0.95, 0.95], [0.70, 0.95]]

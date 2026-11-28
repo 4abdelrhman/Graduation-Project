@@ -1,0 +1,148 @@
+# ─────────────────────────────────────────────────────────────
+# Python
+# ─────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# ─────────────────────────────────────────────────────────────
+# Tests, lint, types
+# ─────────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.ruff_cache/
+.mypy_cache/
+.dmypy.json
+.tox/
+.nox/
+
+# ─────────────────────────────────────────────────────────────
+# Jupyter
+# ─────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# ─────────────────────────────────────────────────────────────
+# Datasets and raw video — NEVER commit
+# ─────────────────────────────────────────────────────────────
+/data/*
+!/data/README.md
+/datasets/
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+*.flv
+*.wmv
+*.m4v
+
+# ─────────────────────────────────────────────────────────────
+# Processed features / cached skeletons
+# ─────────────────────────────────────────────────────────────
+*.npy
+*.npz
+*.parquet
+*.feather
+*.h5
+*.hdf5
+*.hdf
+*.pkl
+*.joblib
+!tests/fixtures/**/*.npy
+
+# ─────────────────────────────────────────────────────────────
+# Models, checkpoints, exports
+# ─────────────────────────────────────────────────────────────
+/models/
+/checkpoints/
+/weights/
+/runs/
+/wandb/
+/mlruns/
+/lightning_logs/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.tflite
+*.trt
+*.engine
+*.keras
+
+# ─────────────────────────────────────────────────────────────
+# Results and logs
+# ─────────────────────────────────────────────────────────────
+/results/
+/outputs/
+/logs/
+*.log
+
+# ─────────────────────────────────────────────────────────────
+# Environment and secrets
+# ─────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.yaml
+
+# ─────────────────────────────────────────────────────────────
+# Official documents — contain names, student IDs and emails.
+# Never commit these to a public repository.
+# ─────────────────────────────────────────────────────────────
+/PFD_Proposal.pdf
+/Patient Fall DetectionV2.pdf
+/docs/proposal/
+
+# ─────────────────────────────────────────────────────────────
+# IDE / OS
+# ─────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─────────────────────────────────────────────────────────────
+# Node / Next.js (dashboard, later)
+# ─────────────────────────────────────────────────────────────
+node_modules/
+.next/
+out/
+.turbo/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ─────────────────────────────────────────────────────────────
+# Local agent tooling
+# ─────────────────────────────────────────────────────────────
+.agents/
+opencode.json
+skills-lock.json
+
+# ─────────────────────────────────────────────────────────────
+# Misc
+# ─────────────────────────────────────────────────────────────
+*.tmp
+*.bak
+~$*

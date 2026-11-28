@@ -1,0 +1,81 @@
+# Canonical joint order and the two source maps.
+# The canonical order is COCO 17 and is frozen. Never reorder.
+
+canonical:
+  count: 17
+  order:
+    - nose
+    - l_eye
+    - r_eye
+    - l_ear
+    - r_ear
+    - l_shoulder
+    - r_shoulder
+    - l_elbow
+    - r_elbow
+    - l_wrist
+    - r_wrist
+    - l_hip
+    - r_hip
+    - l_knee
+    - r_knee
+    - l_ankle
+    - r_ankle
+  # V2 says "12 of the 17 joints (shoulders, hips, knees, ankles, neck, nose)".
+  # That list contains 10 named joints; the 12 used here are the 11 body joints
+  # below plus a derived neck midpoint. See docs/ASSUMPTIONS.md A9.
+  feature_subset:
+    - nose
+    - l_ear
+    - r_ear
+    - l_shoulder
+    - r_shoulder
+    - l_hip
+    - r_hip
+    - l_knee
+    - r_knee
+    - l_ankle
+    - r_ankle
+    - neck          # derived: midpoint of the two shoulders
+
+# MediaPipe Pose: 33 landmarks, 0-indexed.
+mediapipe_33_to_17:
+  nose: 0
+  l_eye: 2
+  r_eye: 5
+  l_ear: 7
+  r_ear: 8
+  l_shoulder: 11
+  r_shoulder: 12
+  l_elbow: 13
+  r_elbow: 14
+  l_wrist: 15
+  r_wrist: 16
+  l_hip: 23
+  r_hip: 24
+  l_knee: 25
+  r_knee: 26
+  l_ankle: 27
+  r_ankle: 28
+
+# NTU RGB+D: 25 joints, 1-indexed in the dataset documentation.
+# The loader subtracts 1 before indexing. NTU has no eyes or ears: those are
+# written with c = 0. The head joint (4) becomes the nose (lossy).
+ntu_25_to_17:
+  nose: 4
+  l_eye: null
+  r_eye: null
+  l_ear: null
+  r_ear: null
+  l_shoulder: 5
+  r_shoulder: 9
+  l_elbow: 6
+  r_elbow: 10
+  l_wrist: 7
+  r_wrist: 11
+  l_hip: 13
+  r_hip: 17
+  l_knee: 14
+  r_knee: 18
+  l_ankle: 15
+  r_ankle: 19

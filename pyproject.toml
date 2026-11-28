@@ -1,0 +1,84 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "patient-fall-detection"
+version = "0.1.0"
+description = "Camera-based patient fall detection and behaviour analytics for the elderly"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Patient Fall Detection Team" }]
+keywords = ["fall-detection", "pose-estimation", "computer-vision", "deep-learning"]
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "numpy>=1.26",
+    "PyYAML>=6.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+    "mypy>=1.10",
+    "jsonschema>=4.22",
+]
+vision = [
+    "opencv-python>=4.10",
+    "ultralytics>=8.3",
+    "mediapipe>=0.10",
+    "filterpy>=1.4",
+    "scipy>=1.13",
+]
+ml = [
+    "torch>=2.3",
+    "torchvision>=0.18",
+    "scikit-learn>=1.5",
+    "pandas>=2.2",
+    "matplotlib>=3.9",
+    "tensorboard>=2.17",
+]
+service = [
+    "fastapi>=0.112",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.2",
+    "websockets>=12",
+]
+app = [
+    "streamlit>=1.37",
+]
+
+[project.scripts]
+pfd = "src.app.pipeline:main"
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = [".venv", ".agents", "data", "results", "models", "docs/reference"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.format]
+# Markdown code blocks are illustrative prose in PLAN.md files; formatting them
+# rewrites hand-written plans on every edit.
+exclude = ["*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
