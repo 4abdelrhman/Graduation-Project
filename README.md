@@ -117,6 +117,54 @@ Datasets are not included. [`docs/DATASETS.md`](docs/DATASETS.md) lists what is 
 where to request it, and the licence terms. `python scripts/check_datasets.py` reports
 what is already present locally.
 
+## Phase 1 (current): capture & person detection
+
+Phase 1 implements the first real pipeline slice: read a video, detect people with
+YOLOv8, and write contract-compliant `FrameRecord` JSONL.
+
+What is implemented:
+- `src/capture/playback.py` — video playback (`iter_frames`) with `timestamp_s = frame_index / fps` (fps read once; fallback from config). Frames are kept in memory only.
+- `src/capture/live.py` — live-camera stub (same interface, `NotImplementedError` for now).
+- `src/detect/yolo_person.py` — YOLOv8 person detector (`PersonDetector`) returning pixel `[x, y, w, h]` boxes.
+- `src/app/pipeline.py` — CLI wiring: capture -> detect -> JSONL (`write_records`).
+- Scripts for running/inspecting results (see below).
+
+Output notes (Phase 1): one record per detected person, `track_id=0`, `role="resident"`,
+17 zero joints, `pose_valid=false` (pose/tracking come in later phases). Decode failures
+emit a `frame_ok=false` record.
+
+### Scripts
+
+Install vision deps first (one time): `pip install -e ".[dev,vision]"`
+
+Run on a video (saves JSONL + annotated video, and shows a preview while processing):
+```bash
+python scripts/run_video.py fall-01-cam0.mp4
+```
+- Looks up the name in `data/raw/` (or pass a full path).
+- JSON: `results/json/<video_name>.jsonl`
+- Annotated video: `results/videos/<video_name>.mp4`
+- Press `q` to stop early (partial outputs are saved). Use `--no-show` to disable preview.
+
+`scripts/visualize_detections.py` is the same command (kept for convenience).
+
+Live laptop camera preview (detection only):
+```bash
+python scripts/live_camera.py
+python scripts/live_camera.py --save-json   # opt-in: save JSONL metadata only
+```
+- `--save-json` writes metadata (no images/video) to `results/json/webcam_1.jsonl`,
+  `webcam_2.jsonl`, ... (auto-numbered, no overwrite). Press `q` to quit.
+
+Inspect JSONL:
+```bash
+python scripts/inspect_frames.py results/json/fall-01-cam0.jsonl --limit 20
+```
+
+Notes:
+- Raw video/frames are never committed; `results/`, dataset files, and model weights (`*.pt`) are git-ignored.
+- The first real YOLO run may download `yolov8n.pt` (~6 MB).
+
 ## Repository layout
 
 ```
