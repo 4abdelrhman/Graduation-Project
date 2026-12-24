@@ -9,6 +9,8 @@
 | Official reference | `Patient Fall DetectionV2.pdf` — Phase 2, Feature 7; `PFD_Proposal.pdf` §2 |
 | Workstream | Perception (WS-A) |
 
+**Implementation evidence** — [Local validation and limitations](../../docs/PHASE2.md). Code and local checks completed. GitHub PR, remote CI, review and release tag pending.
+
 ## Goal
 
 Give every detected person a stable track ID, a canonical 17-joint skeleton and a
@@ -35,13 +37,13 @@ end-to-end signal before Phase 3's model exists.
 
 ### Tracking
 
-- [ ] `src/track/bytetrack_wrapper.py`
+- [x] `src/track/bytetrack_wrapper.py`
   - Wrap Ultralytics tracking mode with `tracker="bytetrack.yaml"`.
   - Use `persist=True` across frames; extract `boxes.id`.
   - `mode: single` → keep the highest-confidence track; `mode: multi` → keep all.
   - A track that disappears and reappears gets a **new** ID; never interpolate across
     a gap longer than `track.max_age`.
-- [ ] `src/track/roles.py`
+- [x] `src/track/roles.py`
   - `assign_role(track_age, entry_frame, mode)`.
   - Phase 2: `single` mode → `"resident"` for every track. `multi` mode is a stub that
     returns `"unknown"` until Phase 8.
@@ -49,28 +51,28 @@ end-to-end signal before Phase 3's model exists.
 
 ### Pose
 
-- [ ] `src/pose/mediapipe_pose.py`
+- [x] `src/pose/mediapipe_pose.py`
   - `PoseEstimator` around `mp.solutions.pose.Pose` (static image mode off).
   - Run on the person crop, then translate landmarks back to original-frame pixels.
   - Return 33 landmarks with visibility.
-- [ ] `src/pose/joint_map.py`
+- [x] `src/pose/joint_map.py`
   - `mediapipe33_to_17(landmarks, vis_thr) -> np.ndarray (17, 3)`.
   - Order is COCO: nose, L/R eye, L/R ear, L/R shoulder, L/R elbow, L/R wrist,
     L/R hip, L/R knee, L/R ankle.
   - A joint below `vis_thr` is written with `c = 0`, **not** dropped.
-- [ ] `src/pose/kalman.py`
+- [x] `src/pose/kalman.py`
   - One constant-velocity Kalman filter per joint: state `[x, y, vx, vy]`,
     measurement `[x, y]`.
   - `smooth_sequence(joints) -> joints`; reset per track.
   - Carry the last prediction through short pose gaps (≤ `max_age` frames), but set
     `pose_valid = false` while doing so.
-- [ ] `src/pose/quality.py`
+- [x] `src/pose/quality.py`
   - `pose_failure_rate(records)`, `mean_visibility(records)`,
     `jitter(records)` = mean absolute second difference of joint positions.
 
 ### Walking skeleton (temporary)
 
-- [ ] `scripts/walking_skeleton.py`
+- [x] `scripts/walking_skeleton.py`
   - Reads the JSONL, computes hip-height drop and torso angle over a 2 s window.
   - Fires a candidate when the drop exceeds a hard-coded provisional threshold.
   - Calls `src/alert/console.py` and appends to `results/events.jsonl`.
@@ -92,15 +94,15 @@ tests/test_pose_quality.py
 
 ## Acceptance criteria
 
-- [ ] `joints` is always exactly 17 rows; every row is `[x, y, c]`.
-- [ ] Joint-map unit test maps known MediaPipe indices to the correct COCO slots.
-- [ ] A missing joint is present with `c = 0`; the row count never changes.
-- [ ] Kalman reduces mean joint jitter by **≥ 30 %** on a held-out clip, measured by
+- [x] `joints` is always exactly 17 rows; every row is `[x, y, c]`.
+- [x] Joint-map unit test maps known MediaPipe indices to the correct COCO slots.
+- [x] A missing joint is present with `c = 0`; the row count never changes.
+- [x] Kalman reduces mean joint jitter by **≥ 30 %** on a held-out clip, measured by
   `src.pose.quality.jitter` before and after.
-- [ ] On a single-person clip, one dominant track ID covers **≥ 95 %** of frames.
-- [ ] Pose failure rate is reported per clip; no clip silently drops frames.
-- [ ] `pose_valid = false` propagates to the JSONL and does not crash the pipeline.
-- [ ] Walking skeleton produces at least one candidate on a known fall clip and zero
+- [x] On a single-person clip, one dominant track ID covers **≥ 95 %** of frames.
+- [x] Pose failure rate is reported per clip; no clip silently drops frames.
+- [x] `pose_valid = false` propagates to the JSONL and does not crash the pipeline.
+- [x] Walking skeleton produces at least one candidate on a known fall clip and zero
   on a known ADL clip.
 
 ## Tests

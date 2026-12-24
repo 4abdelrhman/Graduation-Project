@@ -14,6 +14,7 @@ detect:
 track:
   mode: single          # single | multi
   tracker: bytetrack.yaml
+  low_conf: 0.10  # retain second-stage ByteTrack candidates
   max_age: 30
 
 pose:

@@ -28,7 +28,7 @@ DEFAULT_CONFIG_PATH = Path("configs") / "default.yaml"
 KNOWN_KEYS: dict[str, Any] = {
     "capture": {"fps_fallback", "max_frames"},
     "detect": {"model", "conf", "iou", "classes"},
-    "track": {"mode", "tracker", "max_age"},
+    "track": {"mode", "tracker", "max_age", "low_conf"},
     "pose": {
         "model",
         "min_detection_confidence",

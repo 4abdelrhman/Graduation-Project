@@ -1,6 +1,6 @@
 """Pipeline entry point.
 
-Phase 1 wires capture -> person detection -> JSONL frame records.
+Phase 2 adds tracking and pose. Use --detect-only to reproduce Phase 1.
 """
 
 from __future__ import annotations
@@ -54,6 +54,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="stop after N frames; overrides capture.max_frames",
     )
+    parser.add_argument("--detect-only", action="store_true", help="Run the Phase 1 detector only")
+    parser.add_argument("--no-overlay", action="store_true", help="Skip the annotated MP4")
     return parser
 
 
@@ -170,10 +172,35 @@ def run(args: argparse.Namespace) -> int:
         return 0
 
     try:
-        count = write_records(
-            args.out,
-            _iter_frame_records(video_path=args.video, config=config, max_frames=args.max_frames),
-        )
+        destination = Path(args.out)
+        if (
+            destination.suffix.lower() != ".jsonl"
+            or destination.resolve() == Path(args.video).resolve()
+        ):
+            raise ValueError("Choose a separate .jsonl output file")
+        if not Path(args.video).is_file():
+            raise FileNotFoundError(args.video)
+        if args.detect_only:
+            stream = _iter_frame_records(
+                video_path=args.video, config=config, max_frames=args.max_frames
+            )
+        else:
+            from src.app.phase2 import records
+            from src.capture.playback import iter_frames
+
+            capture = config["capture"]
+            limit = args.max_frames if args.max_frames is not None else capture["max_frames"]
+            frames = iter_frames(args.video, max_frames=limit, fps_fallback=capture["fps_fallback"])
+            if (
+                not args.no_overlay
+                and (destination.parent / "skeleton_overlay.mp4").resolve()
+                == Path(args.video).resolve()
+            ):
+                raise ValueError("Use a different folder for the overlay")
+            stream = records(
+                frames, config, *_infer_ids(args.video), destination.parent, not args.no_overlay
+            )
+        count = write_records(destination, stream)
     except FileNotFoundError as exc:
         LOGGER.error("%s", exc)
         return 2

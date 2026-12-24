@@ -55,7 +55,7 @@ def test_pipeline_writes_jsonl_for_video(tmp_path: Path, monkeypatch: pytest.Mon
     video = _make_video(tmp_path / "upfall_s03_a02.mp4", frames=5, fps=10)
     out = tmp_path / "frames.jsonl"
 
-    code = main(["--video", str(video), "--out", str(out)])
+    code = main(["--detect-only", "--video", str(video), "--out", str(out)])
 
     assert code == 0
     lines = out.read_text(encoding="utf-8").strip().splitlines()

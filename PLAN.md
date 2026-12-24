@@ -5,7 +5,7 @@
 **Department:** Information Technology · **Academic year:** 2026–2027
 **Supervisor:** Dr. Mona M. Soliman
 **Team:** 6 students · **Duration:** 2 semesters
-**Status:** Foundation complete — Phase 1 next
+**Status:** Phase 2 implementation — review and evidence in docs/PHASE2.md
 
 ---
 

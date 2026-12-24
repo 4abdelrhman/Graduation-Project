@@ -1,5 +1,8 @@
 # Patient Fall Detection & Behavior Analytics for the Elderly
 
+
+**Phase 2** · [PyCharm setup, test results and GitHub workflow](docs/PHASE2.md). The default video pipeline now runs YOLOv8, ByteTrack, MediaPipe and Kalman filtering. The console demo is experimental.
+
 [![CI](https://github.com/4abdelrhman/Graduation-Project/actions/workflows/ci.yml/badge.svg)](https://github.com/4abdelrhman/Graduation-Project/actions/workflows/ci.yml)
 
 A camera-based system that detects falls in care homes and hospital wards, estimates how
@@ -117,7 +120,7 @@ Datasets are not included. [`docs/DATASETS.md`](docs/DATASETS.md) lists what is 
 where to request it, and the licence terms. `python scripts/check_datasets.py` reports
 what is already present locally.
 
-## Phase 1 (current): capture & person detection
+## Phase 1 — capture and person detection (use `--detect-only`)
 
 Phase 1 implements the first real pipeline slice: read a video, detect people with
 YOLOv8, and write contract-compliant `FrameRecord` JSONL.
@@ -130,7 +133,7 @@ What is implemented:
 - Scripts for running/inspecting results (see below).
 
 Output notes (Phase 1): one record per detected person, `track_id=0`, `role="resident"`,
-17 zero joints, `pose_valid=false` (pose/tracking come in later phases). Decode failures
+17 zero joints, `pose_valid=false` (Phase 2 fills these fields). Decode failures
 emit a `frame_ok=false` record.
 
 ### Scripts
@@ -189,7 +192,7 @@ phases/        the specification for each phase of work
 
 No raw video, dataset clip, extracted frame or trained model is committed to this
 repository. The system keeps skeletons, bounding boxes, timestamps and event metadata;
-video frames live in memory only.
+the optional local overlay includes source imagery. Use `--no-overlay` to suppress it.
 
 The datasets used are research-only and are the responsibility of whoever downloads them.
 They are never redistributed here.

@@ -1,0 +1,71 @@
+{
+  "checks": {
+    "single_person_adl_coverage": true,
+    "held_out_jitter": true,
+    "fall_demo": true,
+    "adl_demo": true,
+    "all_frames": true
+  },
+  "clips": {
+    "fall": {
+      "video_id": "fall-01",
+      "frames": 160,
+      "records": 160,
+      "decode_errors": 0,
+      "no_track_frames": 18,
+      "processing_fps": 9.90551817678263,
+      "mode": "single",
+      "dominant_track_coverage": 0.69375,
+      "single_id_changes": 2,
+      "jitter_before": 1.9631072666395908,
+      "jitter_after": 0.5849706161058852,
+      "jitter_reduction_pct": 70.20180068370759,
+      "jitter_coordinates": 3646,
+      "coverage_pass": false,
+      "jitter_pass": true,
+      "pose_failure_rate": 0.275,
+      "mean_visibility": 0.6875364447231676,
+      "candidates": 1
+    },
+    "adl": {
+      "video_id": "adl-03",
+      "frames": 180,
+      "records": 180,
+      "decode_errors": 0,
+      "no_track_frames": 0,
+      "processing_fps": 12.467543257624223,
+      "mode": "single",
+      "dominant_track_coverage": 1.0,
+      "single_id_changes": 0,
+      "jitter_before": 2.1154134459187945,
+      "jitter_after": 0.5873705772475073,
+      "jitter_reduction_pct": 72.2337693191511,
+      "jitter_coordinates": 5290,
+      "coverage_pass": true,
+      "jitter_pass": true,
+      "pose_failure_rate": 0.005555555555555556,
+      "mean_visibility": 0.8188967048537495,
+      "candidates": 0
+    },
+    "held-out": {
+      "video_id": "adl-02",
+      "frames": 180,
+      "records": 180,
+      "decode_errors": 0,
+      "no_track_frames": 46,
+      "processing_fps": 13.60888309192626,
+      "mode": "single",
+      "dominant_track_coverage": 0.7444444444444445,
+      "single_id_changes": 0,
+      "jitter_before": 2.245198121396379,
+      "jitter_after": 0.7144614222393461,
+      "jitter_reduction_pct": 68.17824603402956,
+      "jitter_coordinates": 4054,
+      "coverage_pass": false,
+      "jitter_pass": true,
+      "pose_failure_rate": 0.25555555555555554,
+      "mean_visibility": 0.688350684385674,
+      "candidates": 0
+    }
+  }
+}
