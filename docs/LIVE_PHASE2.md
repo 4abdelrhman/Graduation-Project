@@ -1,12 +1,13 @@
-# Live preview | Phase 2
+# Visual preview | Phase 2
 
 Close any application using the webcam. Run from the same project root and virtual environment used for Phase 2.
 
 ```powershell
-python scripts/live_phase2.py
+python scripts/run_video.py
+python scripts/run_video.py --camera 1
 ```
 
-Use `--camera 1` to select a different device. Press Q or Esc in the preview to release the camera. The original `scripts/live_camera.py` continues to run Phase 1.
+Pass a video path or filename instead of `--camera` to replay a clip. Press Q or Esc in the preview to release the camera.
 
 The preview shows the selected track, visible joints, processing rate and the temporary hip-drop heuristic. Keep both shoulders and hips visible. A red banner lasts three seconds after a candidate. Monitoring indicates that the required joints are visible. It says nothing about the person's safety. A lost track, low processing rate, camera motion, occlusion or fast sitting can cause errors. This is a local research demo. No remote alerts are sent.
 
@@ -15,7 +16,7 @@ The webcam thread replaces unprocessed frames with the latest input to limit lag
 To check the banner without physical fall testing, replay the locally prepared labelled clip.
 
 ```powershell
-python scripts/live_phase2.py --video data/raw/urfd/phase2/fall-01.avi
+python scripts/run_video.py data/raw/urfd/phase2/fall-01.avi
 ```
 
 No camera images, videos or metadata files are recorded by default. Add `--save-json` to write frames.jsonl, events.jsonl and a quality report to a new results/live-* directory. Protect this metadata. The console prints demo events and summary statistics. Recorded-video tests also support `--headless`.

@@ -1,273 +1,251 @@
-"""Process a video: detect people, save JSONL records, save annotated video, and preview.
+"""Show person detection, tracking and pose skeleton on a video or webcam.
 
-One command does everything:
-- saves JSONL records to --json-dir/<video_stem>.jsonl
-- saves annotated video to --video-dir/<video_stem>.mp4
-- shows a live preview window while processing (press 'q' to stop early)
+Press Q or Esc to stop the preview. No files are saved unless --save-json is given.
 
 Usage:
     python scripts/run_video.py fall-01-cam0.mp4
-    python scripts/run_video.py data/raw/fall-02-cam0.mp4 --no-show
-    python scripts/run_video.py fall-01-cam0.mp4 --max-frames 60
+    python scripts/run_video.py data/raw/fall-01-cam0.mp4 --save-json
+    python scripts/run_video.py --camera 0
 """
 
-from __future__ import annotations
-
 import argparse
-import re
+import math
+import sys
+from contextlib import closing
+from datetime import datetime
 from pathlib import Path
-from typing import Any
+from threading import Condition, Thread
+from time import perf_counter
 
 import cv2
 
-from src.capture.playback import iter_frames
+from src.alert.console import notify
+from src.app.phase2 import records
+from src.capture.playback import Frame, iter_frames
+from src.common.config import load_config
 from src.common.jsonl import write_records
-from src.common.types import FrameRecord, empty_joints
-from src.detect.yolo_person import PersonDetector
+from src.pose.overlay import draw_tracks
+
+if __package__:
+    from .walking_skeleton import CandidateDetector
+else:
+    from walking_skeleton import CandidateDetector
+
+TITLE = "Patient Fall Detection | detect + skeleton | Q / Esc to exit"
 
 
-def _resolve_video(video: str, videos_dir: Path) -> Path:
+def _resolve_video(video):
     candidate = Path(video)
     if candidate.is_file():
         return candidate
-
-    in_dir = videos_dir / video
-    if in_dir.is_file():
-        return in_dir
-
-    # Allow passing just a stem like "fall-01-cam0"
+    in_data = Path("data/raw") / video
+    if in_data.is_file():
+        return in_data
     if not candidate.suffix:
         for ext in (".mp4", ".avi", ".mov", ".mkv"):
-            match = videos_dir / f"{video}{ext}"
+            match = Path("data/raw") / f"{video}{ext}"
             if match.is_file():
                 return match
-
-    raise SystemExit(f"video not found: {video!r} (checked {candidate} and {in_dir})")
-
-
-def _infer_ids(video_path: str | Path) -> tuple[str, str]:
-    path = Path(video_path)
-    video_id = path.stem
-    match = re.search(r"(?<![a-z0-9])(s\d+)(?![a-z0-9])", video_id.lower())
-    subject_id = match.group(1) if match else "unknown"
-    return video_id, subject_id
+    raise SystemExit(f"video not found: {video!r} (checked {candidate} and {in_data})")
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="Run person detection on a video: save JSONL + annotated video + preview."
-    )
-    parser.add_argument(
-        "video",
-        help="Video file name (looked up in --videos-dir) or a full/relative path",
-    )
-    parser.add_argument(
-        "--videos-dir",
-        default="data/raw",
-        help="Directory to search when VIDEO is a name (default: data/raw)",
-    )
-    parser.add_argument(
-        "--json-dir",
-        default="results/json",
-        help="Directory to save JSONL records (default: results/json)",
-    )
-    parser.add_argument(
-        "--video-dir",
-        default="results/videos",
-        help="Directory to save annotated video (default: results/videos)",
-    )
-    parser.add_argument(
-        "--json-out",
-        default=None,
-        help="Explicit JSONL output path (overrides --json-dir)",
-    )
-    parser.add_argument(
-        "--video-out",
-        default=None,
-        help="Explicit annotated video output path (overrides --video-dir)",
-    )
-    parser.add_argument("--max-frames", type=int, default=None, help="Stop after N frames")
-    parser.add_argument("--model", default="yolov8n.pt", help="YOLO model name/path")
-    parser.add_argument("--conf", type=float, default=0.40, help="Detection confidence threshold")
-    parser.add_argument("--iou", type=float, default=0.50, help="NMS IoU threshold")
-    parser.add_argument(
-        "--fps-fallback",
-        type=float,
-        default=30.0,
-        help="FPS to use when video metadata is missing/invalid",
-    )
-    parser.add_argument(
-        "--show",
-        action=argparse.BooleanOptionalAction,
-        default=True,
-        help="Show a preview window while saving (default: --show). Press 'q' to stop early.",
-    )
-    return parser
+class Camera:
+    """Read on a dedicated thread, keeping only the latest camera sample."""
 
+    def __init__(self, index):
+        self.index = index
+        self.ready = Condition()
+        self.stop = False
+        self.latest = None
+        self.error = None
 
-def _frame_record(
-    *,
-    video_id: str,
-    subject_id: str,
-    frame_index: int,
-    timestamp_s: float,
-    fps: float,
-    frame_ok: bool,
-    bbox: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0),
-    bbox_conf: float = 0.0,
-) -> FrameRecord:
-    return FrameRecord(
-        video_id=video_id,
-        subject_id=subject_id,
-        frame_index=frame_index,
-        timestamp_s=timestamp_s,
-        fps=fps,
-        track_id=0,
-        role="resident",
-        bbox=bbox,
-        bbox_conf=bbox_conf,
-        joints=empty_joints(),
-        pose_valid=False,
-        frame_ok=frame_ok,
-    )
-
-
-def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    video_path = _resolve_video(args.video, Path(args.videos_dir))
-
-    json_out = (
-        Path(args.json_out) if args.json_out else Path(args.json_dir) / f"{video_path.stem}.jsonl"
-    )
-    video_out = (
-        Path(args.video_out) if args.video_out else Path(args.video_dir) / f"{video_path.stem}.mp4"
-    )
-    json_out.parent.mkdir(parents=True, exist_ok=True)
-    video_out.parent.mkdir(parents=True, exist_ok=True)
-
-    video_id, subject_id = _infer_ids(video_path)
-    detector = PersonDetector(args.model, conf=args.conf, iou=args.iou, classes=[0])
-
-    records: list[dict[str, Any]] = []
-    writer: cv2.VideoWriter | None = None
-    frames_written = 0
-    frames_read = 0
-    detections_total = 0
-    conf_sum = 0.0
-    window = f"PFD - {video_path.name} (q to quit)"
-
-    try:
-        for frame in iter_frames(
-            video_path, max_frames=args.max_frames, fps_fallback=args.fps_fallback
-        ):
-            frames_read += 1
-            fps = float(frame.fps)
-
-            if frame.image is None:
-                records.append(
-                    _frame_record(
-                        video_id=video_id,
-                        subject_id=subject_id,
-                        frame_index=frame.index,
-                        timestamp_s=frame.timestamp_s,
-                        fps=fps,
-                        frame_ok=False,
-                    ).to_dict()
+    def read(self):
+        cap = None
+        try:
+            cap = cv2.VideoCapture(self.index)
+            if not cap.isOpened():
+                raise OSError(
+                    f"Cannot open camera {self.index}. Close other apps or try --camera 1."
                 )
-                continue
+            fps = cap.get(cv2.CAP_PROP_FPS)
+            if not math.isfinite(fps) or fps <= 0:
+                fps = 30.0
+            start = perf_counter()
+            while not self.stop:
+                ok, img = cap.read()
+                if not ok or img is None:
+                    raise OSError("Camera disconnected or unavailable")
+                with self.ready:
+                    self.latest = (perf_counter() - start, fps, img)
+                    self.ready.notify()
+        except Exception as exc:
+            with self.ready:
+                self.error = exc
+                self.ready.notify()
+        finally:
+            if cap is not None:
+                cap.release()
 
-            image = frame.image.copy()
-            detections = detector.detect(
-                image,
-                frame_index=frame.index,
-                timestamp_s=frame.timestamp_s,
-            )
-            detections_total += len(detections)
+    def frames(self):
+        worker = Thread(target=self.read, daemon=True)
+        worker.start()
+        i = 0
+        try:
+            while True:
+                with self.ready:
+                    if not self.ready.wait_for(
+                        lambda: self.latest is not None or self.error is not None, timeout=15
+                    ):
+                        raise OSError("Camera timed out")
+                    if self.error is not None:
+                        raise OSError(str(self.error)) from self.error
+                    t, fps, image = self.latest
+                    self.latest = None
+                yield Frame(i, t, fps, image)
+                i += 1
+        finally:
+            self.stop = True
+            worker.join(timeout=2)
 
-            if detections:
-                for det in detections:
-                    conf_sum += det.bbox_conf
-                    records.append(
-                        _frame_record(
-                            video_id=video_id,
-                            subject_id=subject_id,
-                            frame_index=det.frame_index,
-                            timestamp_s=det.timestamp_s,
-                            fps=fps,
-                            frame_ok=True,
-                            bbox=tuple(float(v) for v in det.bbox),
-                            bbox_conf=float(det.bbox_conf),
-                        ).to_dict()
-                    )
-            else:
-                # Keep one frame-level record so frame count is visible.
-                records.append(
-                    _frame_record(
-                        video_id=video_id,
-                        subject_id=subject_id,
-                        frame_index=frame.index,
-                        timestamp_s=frame.timestamp_s,
-                        fps=fps,
-                        frame_ok=True,
-                    ).to_dict()
+
+class Preview:
+    def __init__(self, folder=None, show=True):
+        self.folder = folder
+        self.show = show
+        self.detector = CandidateDetector()
+        self.alert_until = -1.0
+        self.alert_id = None
+        self.count = 0
+        self.previous = None
+        self.speed = 0.0
+        if folder:
+            (folder / "events.jsonl").touch()
+
+    def __call__(self, frame, rows):
+        now = perf_counter()
+        if self.previous is not None:
+            rate = 1 / max(now - self.previous, 1e-6)
+            self.speed = rate if not self.speed else 0.85 * self.speed + 0.15 * rate
+        self.previous = now
+        ready = []
+        for row in rows:
+            event = self.detector.update(row.to_dict())
+            if (
+                row.track_id
+                and row.pose_valid
+                and all(row.joints[k][2] > 0 for k in (5, 6, 11, 12))
+            ):
+                ready.append(row.track_id)
+            if event:
+                self.count += 1
+                self.alert_until = now + 3
+                self.alert_id = event["track_id"]
+                notify(event)
+                if self.folder:
+                    write_records(self.folder / "events.jsonl", [event], append=True)
+        if self.show:
+            if frame.image is not None:
+                screen = draw_tracks(frame.image, rows)
+                text = (
+                    "Monitoring | ID " + ", ".join(map(str, ready))
+                    if ready
+                    else "Show shoulders and hips"
                 )
-
-            # Draw annotations for the saved/preview video.
-            for det in detections:
-                x, y, w, h = (int(round(v)) for v in det.bbox)
-                cv2.rectangle(image, (x, y), (x + w, y + h), (0, 255, 0), 2)
+                color = (52, 94, 46) if ready else (16, 88, 154)
+                if now < self.alert_until:
+                    text = f"POSSIBLE FALL | ID {self.alert_id} | DEMO"
+                    color = (32, 32, 187)
+                width = screen.shape[1]
+                scale = min(0.58, width / 900)
+                screen = cv2.copyMakeBorder(screen, 42, 0, 0, 0, cv2.BORDER_CONSTANT, value=color)
                 cv2.putText(
-                    image,
-                    f"person {det.bbox_conf:.2f}",
-                    (x, max(20, y - 6)),
+                    screen,
+                    text,
+                    (9, 27),
                     cv2.FONT_HERSHEY_SIMPLEX,
-                    0.55,
-                    (0, 255, 0),
-                    2,
+                    scale,
+                    (255, 255, 255),
+                    1,
                     cv2.LINE_AA,
                 )
+                cv2.putText(
+                    screen,
+                    f"{self.speed:.1f} fps",
+                    (int(0.8 * width), 27),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    scale,
+                    (255, 255, 255),
+                    1,
+                    cv2.LINE_AA,
+                )
+                cv2.imshow(TITLE, screen)
+            if (
+                cv2.waitKey(1) & 255 in (27, ord("q"), ord("Q"))
+                or cv2.getWindowProperty(TITLE, cv2.WND_PROP_VISIBLE) < 1
+            ):
+                return False
+        return True
 
-            cv2.putText(
-                image,
-                f"frame={frame.index} t={frame.timestamp_s:.2f}s dets={len(detections)}",
-                (10, 24),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.65,
-                (255, 255, 255),
-                2,
-                cv2.LINE_AA,
-            )
 
-            if writer is None:
-                height, width = image.shape[:2]
-                fourcc = cv2.VideoWriter_fourcc(*"mp4v")
-                writer = cv2.VideoWriter(str(video_out), fourcc, fps, (width, height))
-                if not writer.isOpened():
-                    raise SystemExit(f"could not open video writer for: {video_out}")
-
-            writer.write(image)
-            frames_written += 1
-
-            if args.show:
-                cv2.imshow(window, image)
-                if (cv2.waitKey(1) & 0xFF) == ord("q"):
-                    print("stopped early by user (q). partial outputs will be saved.")
-                    break
-    finally:
-        if writer is not None:
-            writer.release()
-        if args.show:
-            cv2.destroyAllWindows()
-
-    json_count = write_records(json_out, records)
-    mean_conf = (conf_sum / detections_total) if detections_total else 0.0
-    print(f"video: {video_path}")
-    print(f"saved json:  {json_out} ({json_count} records)")
-    print(f"saved video: {video_out} ({frames_written} frames)")
-    print(
-        f"summary: frames_read={frames_read} detections={detections_total} "
-        f"mean_conf={mean_conf:.3f}"
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "video", nargs="?", help="Video file name (looked up in data/raw) or path; omit for webcam"
     )
+    parser.add_argument(
+        "--camera", type=int, default=None, help="Webcam index (default: 0 when no video is given)"
+    )
+    parser.add_argument(
+        "--save-json", action="store_true", help="Save local track and event metadata only"
+    )
+    parser.add_argument(
+        "--headless", action="store_true", help="Process a video without a preview window"
+    )
+    args = parser.parse_args(argv)
+    if args.video and args.camera is not None:
+        parser.error("Choose either a video or --camera, not both")
+    if args.headless and not args.video:
+        parser.error("--headless requires a video")
+    session = datetime.now().strftime("live-%Y%m%d-%H%M%S-%f")
+    folder = Path("results") / session if args.save_json else None
+    if folder:
+        folder.mkdir(parents=True)
+        print("Metadata folder:", folder)
+    config = load_config()
+    preview = Preview(folder, not args.headless)
+    if args.video:
+        video_path = _resolve_video(args.video)
+        video_id = video_path.stem
+        frames = iter_frames(video_path)
+    else:
+        camera = 0 if args.camera is None else args.camera
+        video_id = session
+        frames = Camera(camera).frames()
+    print("Loading Phase 2 | Q or Esc to stop | experimental local alerts", flush=True)
+    try:
+        if preview.show:
+            cv2.namedWindow(TITLE, cv2.WINDOW_NORMAL)
+            cv2.resizeWindow(TITLE, 960, 780)
+        with (
+            closing(frames),
+            closing(
+                records(frames, config, video_id, "unknown", folder, overlay=False, preview=preview)
+            ) as stream,
+        ):
+            if folder:
+                write_records(folder / "frames.jsonl", stream)
+            else:
+                for _ in stream:
+                    pass
+    except KeyboardInterrupt:
+        print("Stopped")
+    except (cv2.error, OSError, ValueError, ImportError) as exc:
+        print(f"Live preview failed: {exc}", file=sys.stderr)
+        return 2
+    finally:
+        if preview.show:
+            cv2.destroyAllWindows()
+    print(f"Demo candidates: {preview.count}")
     return 0
 
 

@@ -1,7 +1,6 @@
 # Datasets
 
-Nothing in this file is downloaded automatically. `scripts/check_datasets.py` only
-reports what is present on disk and prints the access URL for what is missing.
+Nothing in this file is downloaded automatically.
 
 **Never commit a dataset, a clip, an extracted frame, or a skeleton archive.** All
 dataset paths are ignored by `.gitignore`. Each dataset's licence binds *you*, not this

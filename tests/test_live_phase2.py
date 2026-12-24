@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 cv2 = pytest.importorskip("cv2")
-from scripts import live_phase2 as live  # noqa: E402
+from scripts import run_video as live  # noqa: E402
 from src.common.types import FrameRecord  # noqa: E402
 
 

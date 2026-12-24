@@ -18,14 +18,20 @@ The CPU wheel pair and `constraints.txt` reproduce the validated environment: Me
 
 ### Run your own video
 
-Put a local video at `data/raw/demo.mp4` and select **Phase 2 - local video** from PyCharm's Run menu, or run the first command below. Run the second command to check the temporary rule.
+Preview detection, tracking and the skeleton directly on a clip:
+
+```powershell
+python scripts/run_video.py data/raw/demo.mp4
+```
+
+To save the full pipeline outputs instead:
 
 ```powershell
 python -m src.app.pipeline --video data/raw/demo.mp4 --out results/demo/frames.jsonl
 python scripts/walking_skeleton.py results/demo/frames.jsonl
 ```
 
-Each run overwrites the frames, quality report and overlay in the selected folder. Give every clip its own folder. Demo events append on repeated runs. Use `--no-overlay` to avoid saving identifiable imagery. Use `--max-frames 60` for a quick check. Phase 1 is available via `--detect-only`. The original live-camera script remains detection-only.
+Each run overwrites the frames, quality report and overlay in the selected folder. Give every clip its own folder. Demo events append on repeated runs. Use `--no-overlay` to avoid saving identifiable imagery. Use `--max-frames 60` for a quick check. Phase 1 is available via `--detect-only`.
 
 | Local file | What to inspect |
 | --- | --- |
@@ -33,24 +39,6 @@ Each run overwrites the frames, quality report and overlay in the selected folde
 | skeleton_overlay.mp4 | Alignment of shoulders, hips, knees and ankles during motion |
 | quality.json | Failure rate, ID changes, coverage, mean visibility, jitter and CPU or GPU throughput |
 | events.jsonl | Local demo candidates only. Empty when none fire |
-
-### Repeat the labelled checks
-
-For three private, distinct clips with a single person, use a known fall, normal activity and a separate held-out clip. Run in single mode.
-
-```powershell
-python scripts/check_phase2.py --fall data/raw/fall.mp4 --adl data/raw/normal.mp4 --held-out data/raw/held.mp4
-```
-
-The checker creates a new timestamped folder under `results` with a summary and separate outputs per clip. Exit 0 means the listed checks passed, 1 means a measured check failed, and 2 indicates invalid arguments or a pipeline error. Review the overlay even when automated checks pass.
-
-For a non-commercial academic demonstration using [UR Fall Detection Dataset](https://fenix.ur.edu.pl/~mkepski/ds/uf.html), review the source terms (CC BY-NC-SA 4.0) before using the optional download. Archives and converted videos stay under `data/raw/urfd/phase2`. Omit `--download` for already downloaded official ZIPs. Omit `--run` for preparation only.
-
-```powershell
-python scripts/prepare_urfd.py --download --run
-```
-
-The helper checks the archives against known SHA-256 hashes and converts the ordered RGB PNGs to FFV1 AVI at a nominal 30 fps. Times use the replay rate, not the sensor CSV timestamps. Kwolek B, Kepski M (2014). Human fall detection on embedded platform using depth maps and wireless accelerometer. Computer Methods and Programs in Biomedicine 117(3), 489–501. Keep these exploratory clips separate from untouched Phase 7 evaluations.
 
 ## Implementation and interpretation
 

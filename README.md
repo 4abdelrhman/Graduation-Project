@@ -123,8 +123,7 @@ individually; see [`docs/PHASE2.md`](docs/PHASE2.md) for the tested PyTorch CPU
 setup. A mismatch fails early with a clear message instead of an API error.
 
 Datasets are not included. [`docs/DATASETS.md`](docs/DATASETS.md) lists what is used,
-where to request it, and the licence terms. `python scripts/check_datasets.py` reports
-what is already present locally.
+where to request it, and the licence terms.
 
 ## Phase 1 — capture and person detection (use `--detect-only`)
 
@@ -142,32 +141,24 @@ Output notes (Phase 1): one record per detected person, `track_id=0`, `role="res
 17 zero joints, `pose_valid=false` (Phase 2 fills these fields). Decode failures
 emit a `frame_ok=false` record.
 
-### Scripts
+## Run the visual demo
 
-Install vision deps first (one time): `pip install -e ".[dev,vision]"`
+Preview person detection, tracking and the pose skeleton on a video:
 
-Run on a video (saves JSONL + annotated video, and shows a preview while processing):
-```bash
+```powershell
 python scripts/run_video.py fall-01-cam0.mp4
 ```
+
 - Looks up the name in `data/raw/` (or pass a full path).
-- JSON: `results/json/<video_name>.jsonl`
-- Annotated video: `results/videos/<video_name>.mp4`
-- Press `q` to stop early (partial outputs are saved). Use `--no-show` to disable preview.
+- Shows boxes, track IDs and the smoothed 17-joint skeleton; press `Q` or `Esc` to stop.
+- `--save-json` saves frame/event metadata to a new `results/live-*` folder.
+- Use `--camera 0` instead of a video for the webcam (or `--camera 1` for an external camera).
+- `--headless` processes a video without opening a window.
 
-`scripts/visualize_detections.py` is the same command (kept for convenience).
+To save the full pipeline outputs (JSONL, quality report and annotated MP4):
 
-Live laptop camera preview (detection only):
-```bash
-python scripts/live_camera.py
-python scripts/live_camera.py --save-json   # opt-in: save JSONL metadata only
-```
-- `--save-json` writes metadata (no images/video) to `results/json/webcam_1.jsonl`,
-  `webcam_2.jsonl`, ... (auto-numbered, no overwrite). Press `q` to quit.
-
-Inspect JSONL:
-```bash
-python scripts/inspect_frames.py results/json/fall-01-cam0.jsonl --limit 20
+```powershell
+python -m src.app.pipeline --video data/raw/fall-01-cam0.mp4 --out results/demo/frames.jsonl
 ```
 
 Notes:

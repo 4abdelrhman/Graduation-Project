@@ -26,14 +26,6 @@ them.
 ## Getting the data
 
 See [`docs/DATASETS.md`](../docs/DATASETS.md) for access instructions and licences.
-Check what you already have:
-
-```bash
-python scripts/check_datasets.py
-```
-
-The script never downloads anything. It reports present / missing and prints the access
-URL for each dataset.
 
 ## Rules
 
