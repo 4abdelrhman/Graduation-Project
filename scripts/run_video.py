@@ -1,15 +1,19 @@
 """Show person detection, tracking and pose skeleton on a video or webcam.
 
-Press Q or Esc to stop the preview. No files are saved unless --save-json is given.
+Press Q or Esc to stop the preview. Recorded videos always save metadata to a
+per-video folder under results/videos. Webcam sessions save only with --save-json.
 
 Usage:
     python scripts/run_video.py fall-01-cam0.mp4
-    python scripts/run_video.py data/raw/fall-01-cam0.mp4 --save-json
     python scripts/run_video.py --camera 0
+    python scripts/run_video.py --camera 0 --save-json
 """
 
 import argparse
+import hashlib
 import math
+import os
+import re
 import sys
 from contextlib import closing
 from datetime import datetime
@@ -32,6 +36,23 @@ else:
     from walking_skeleton import CandidateDetector
 
 TITLE = "Patient Fall Detection | detect + skeleton | Q / Esc to exit"
+_SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def _video_folder(video_path):
+    resolved = Path(video_path).resolve()
+    key = os.path.normcase(str(resolved))
+    digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:8]
+    stem = _SAFE_NAME.sub("_", resolved.stem).strip("._-") or "video"
+    return Path("results") / "videos" / f"{stem[:60]}-{digest}"
+
+
+def _prepare_folder(folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in ("frames.jsonl", "quality.json", "events.jsonl"):
+        (folder / name).unlink(missing_ok=True)
+    (folder / "events.jsonl").touch()
+    print("Metadata folder:", folder)
 
 
 def _resolve_video(video):
@@ -196,7 +217,9 @@ def main(argv=None):
         "--camera", type=int, default=None, help="Webcam index (default: 0 when no video is given)"
     )
     parser.add_argument(
-        "--save-json", action="store_true", help="Save local track and event metadata only"
+        "--save-json",
+        action="store_true",
+        help="Save metadata for a webcam session (recorded videos are always saved)",
     )
     parser.add_argument(
         "--headless", action="store_true", help="Process a video without a preview window"
@@ -207,14 +230,16 @@ def main(argv=None):
     if args.headless and not args.video:
         parser.error("--headless requires a video")
     session = datetime.now().strftime("live-%Y%m%d-%H%M%S-%f")
-    folder = Path("results") / session if args.save_json else None
+    video_path = _resolve_video(args.video) if args.video else None
+    if video_path:
+        folder = _video_folder(video_path)
+    else:
+        folder = Path("results") / session if args.save_json else None
     if folder:
-        folder.mkdir(parents=True)
-        print("Metadata folder:", folder)
+        _prepare_folder(folder)
     config = load_config()
     preview = Preview(folder, not args.headless)
-    if args.video:
-        video_path = _resolve_video(args.video)
+    if video_path:
         video_id = video_path.stem
         frames = iter_frames(video_path)
     else:

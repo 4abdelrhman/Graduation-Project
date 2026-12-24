@@ -129,7 +129,7 @@ python scripts/run_video.py fall-01-cam0.mp4
   `python scripts/run_video.py data/raw/fall-01-cam0.mp4`.
 - Supported extensions: `.mp4`, `.avi`, `.mov`, `.mkv`.
 - Press **Q** or **Esc** to stop, or close the preview window.
-- Nothing is saved unless you add `--save-json`.
+- Metadata is saved automatically to a stable per-video folder (see below).
 
 What appears in the preview:
 
@@ -161,14 +161,34 @@ python scripts/run_video.py --camera 1
 Press **Q** or **Esc** to release the camera. The webcam preview keeps only the latest
 frame to limit lag. See [`docs/LIVE_PHASE2.md`](docs/LIVE_PHASE2.md) for details.
 
-### Save metadata from the preview
+### Saved metadata
+
+Recorded videos save metadata automatically to a stable per-video folder:
+
+```text
+results/videos/fall-01-cam0-<8-char-path-hash>/
+├── frames.jsonl
+├── quality.json
+└── events.jsonl
+```
+
+- The hash comes from the video's absolute path. Re-running the same video reuses the
+  same folder and overwrites its 3 files, so repeated tests do not create duplicates.
+- A different video with the same filename in another folder gets a different hash and
+  its own folder, so it cannot overwrite someone else's results.
+- Each run clears the previous `frames.jsonl`, `quality.json` and `events.jsonl` in that
+  video folder before writing fresh results.
+- `--save-json` is accepted on videos for compatibility but is not required. Headless
+  video runs save automatically too.
+
+Webcam sessions save **nothing by default**. Add `--save-json` to opt in; each opted-in
+session creates a new timestamped folder `results/live-YYYYMMDD-HHMMSS-*`:
 
 ```powershell
-python scripts/run_video.py fall-01-cam0.mp4 --save-json
 python scripts/run_video.py --camera 0 --save-json
 ```
 
-This creates a new timestamped folder `results/live-YYYYMMDD-HHMMSS-*` containing:
+Each metadata folder contains:
 
 - `frames.jsonl` — one record per frame/person with `track_id`, bbox, 17 joints,
   visibility and `pose_valid`
@@ -183,7 +203,6 @@ Process a video without opening a window:
 
 ```powershell
 python scripts/run_video.py data/raw/fall-01-cam0.mp4 --headless
-python scripts/run_video.py data/raw/fall-01-cam0.mp4 --headless --save-json
 ```
 
 ### Save the complete pipeline outputs

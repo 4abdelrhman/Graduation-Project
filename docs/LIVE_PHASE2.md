@@ -19,4 +19,4 @@ To check the banner without physical fall testing, replay the locally prepared l
 python scripts/run_video.py data/raw/urfd/phase2/fall-01.avi
 ```
 
-No camera images, videos or metadata files are recorded by default. Add `--save-json` to write frames.jsonl, events.jsonl and a quality report to a new results/live-* directory. Protect this metadata. The console prints demo events and summary statistics. Recorded-video tests also support `--headless`.
+Webcam sessions record no camera images, videos or metadata unless `--save-json` is passed. With `--save-json`, each session writes frames.jsonl, quality.json and events.jsonl to a new results/live-* directory. Recorded videos save automatically to a stable per-video folder under results/videos, overwriting that video's previous metadata on reruns. Protect this metadata. The console prints demo events and summary statistics. Recorded-video tests also support `--headless`.
