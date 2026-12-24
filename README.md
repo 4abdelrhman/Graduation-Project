@@ -109,12 +109,18 @@ cd Graduation-Project
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
-pip install -e ".[dev]"                          # core + tests
-pip install -e ".[dev,vision,ml,service,app]"    # full stack
+pip install -c constraints.txt -e ".[dev]"                          # core + tests
+pip install -c constraints.txt -e ".[dev,vision,ml,service,app]"    # full stack
 
 pytest -q
 python -m src.app.pipeline --help
 ```
+
+The Phase 2 vision stack is pinned in `constraints.txt` (MediaPipe 0.10.21,
+NumPy 1.26.4, OpenCV 4.11.0.86, Ultralytics 8.3.203, PyTorch 2.6.0). Always
+install with `-c constraints.txt` and do not upgrade or install those packages
+individually; see [`docs/PHASE2.md`](docs/PHASE2.md) for the tested PyTorch CPU
+setup. A mismatch fails early with a clear message instead of an API error.
 
 Datasets are not included. [`docs/DATASETS.md`](docs/DATASETS.md) lists what is used,
 where to request it, and the licence terms. `python scripts/check_datasets.py` reports

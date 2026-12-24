@@ -1,0 +1,10 @@
+# Phase 2 vision stack validated in docs/PHASE2.md.
+# Install with: pip install -c constraints.txt -e ".[dev,vision]"
+# Do not install these packages individually without this constraint file.
+mediapipe==0.10.21
+numpy==1.26.4
+opencv-python==4.11.0.86
+opencv-contrib-python==4.11.0.86
+ultralytics==8.3.203
+torch==2.6.0
+torchvision==0.21.0

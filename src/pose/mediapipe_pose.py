@@ -2,10 +2,19 @@
 
 import numpy as np
 
+SUPPORTED_MEDIAPIPE_VERSION = "0.10.21"
+
 
 class PoseEstimator:
     def __init__(self, config):
         import mediapipe as mp
+
+        version = getattr(mp, "__version__", "unknown")
+        if version != SUPPORTED_MEDIAPIPE_VERSION or not hasattr(mp, "solutions"):
+            raise RuntimeError(
+                f"mediapipe=={SUPPORTED_MEDIAPIPE_VERSION} is required (found {version}). "
+                'Reinstall with: pip install -c constraints.txt -e ".[dev,vision]"'
+            )
 
         self.model = mp.solutions.pose.Pose(
             static_image_mode=False,

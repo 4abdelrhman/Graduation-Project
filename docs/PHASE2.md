@@ -8,13 +8,13 @@ Open the directory containing `pyproject.toml`. Under Settings → Python Interp
 
 ```powershell
 python -m pip install --upgrade pip
-python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -e ".[dev,vision]"
+python -m pip install -c constraints.txt torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -c constraints.txt -e ".[dev,vision]"
 python -m pip check
 python -m pytest -q
 ```
 
-The CPU wheel pair reproduces the test environment. An existing compatible GPU installation can be used instead. MediaPipe 0.10.21 provides the Solutions Pose API. Use a fresh environment to avoid mixing OpenCV versions. The first YOLO call needs Internet access or an existing trusted `yolov8n.pt` at the root.
+The CPU wheel pair and `constraints.txt` reproduce the validated environment: MediaPipe 0.10.21, NumPy 1.26.4, OpenCV 4.11.0.86, Ultralytics 8.3.203 and PyTorch 2.6.0. Always install with `-c constraints.txt` and do not install these packages individually or with `--upgrade`: MediaPipe 1.x removed the Solutions Pose API, and newer NumPy/OpenCV versions break this stack. An existing compatible GPU installation can be used only if its versions match the pins. Use a fresh 64-bit Python 3.11 or 3.12 environment to avoid mixing OpenCV versions. If a local environment already has mismatched versions, recreate it or reinstall the pinned packages with the commands above. The first YOLO call needs Internet access or an existing trusted `yolov8n.pt` at the root.
 
 ### Run your own video
 

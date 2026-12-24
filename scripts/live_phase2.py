@@ -7,7 +7,7 @@ from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 from threading import Condition, Thread
-from time import monotonic
+from time import perf_counter
 
 import cv2
 
@@ -47,13 +47,13 @@ class Camera:
             fps = cap.get(cv2.CAP_PROP_FPS)
             if not math.isfinite(fps) or fps <= 0:
                 fps = 30.0
-            start = monotonic()
+            start = perf_counter()
             while not self.stop:
                 ok, img = cap.read()
                 if not ok or img is None:
                     raise OSError("Camera disconnected or unavailable")
                 with self.ready:
-                    self.latest = (monotonic() - start, fps, img)
+                    self.latest = (perf_counter() - start, fps, img)
                     self.ready.notify()
         except Exception as exc:
             with self.ready:
@@ -99,7 +99,7 @@ class Preview:
             (folder / "events.jsonl").touch()
 
     def __call__(self, frame, rows):
-        now = monotonic()
+        now = perf_counter()
         if self.previous is not None:
             rate = 1 / max(now - self.previous, 1e-6)
             self.speed = rate if not self.speed else 0.85 * self.speed + 0.15 * rate
