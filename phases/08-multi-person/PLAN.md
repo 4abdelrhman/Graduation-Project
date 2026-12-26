@@ -1,4 +1,4 @@
-# Phase 8 — Multi-Person Tracking and Roles (optional)
+# Phase 8 - Multi-Person Tracking and Roles (committed, built last)
 
 | Field | Value |
 |---|---|
@@ -86,9 +86,9 @@ severity unchanged and the assistance event timestamp.
 |---|---|
 | Role inference is unreliable | Heuristic + enrolment association; document failure modes |
 | Two people enter together | No role until one is associated with enrolment; log `unknown` |
-| Optional phase eats thesis time | Time-boxed; drop it and report as future work |
+| Time pressure eats Phase 8 | Committed Feature 7, built last; time-boxed; dropping it requires a supervisor decision and is reported as future work |
 
 ## Definition of done
 
 Multi-person clips pass the acceptance table, and the phase is tagged `phase-8` or
-documented as future work.
+dropped with a recorded supervisor decision and documented as future work.

@@ -15,10 +15,20 @@
 |---|---|---|
 | `PFD_Proposal.pdf` | Initial proposal submitted to the college (Appendix A) | **Binding** — this is what was approved |
 | `Patient Fall DetectionV2.pdf` | Detailed architecture, features and model choices | **Binding** — elaborates the proposal |
+| `Patient Fall DetectionV3.pdf` | Working system design document (enhanced edition of V2 + approved proposal choices) | **Working design reference** — daily design baseline; the two approved originals win if it ever disagrees |
 
-Both files are excluded from git because they contain personal data. If this plan
-and either PDF disagree, **the PDF wins**. Do not "improve" a locked decision without
-a written approval from the supervisor and an entry in `docs/ASSUMPTIONS.md`.
+**Design authority.** Work from `Patient Fall DetectionV3.pdf` as the current design baseline; this
+plan is the build order. V3 records V2's design plus choices already approved in
+`PFD_Proposal.pdf` (PyTorch + torchvision, FastAPI / PostgreSQL-or-SQLite / WebSocket,
+ONNX / TensorRT / TFLite edge export, and the frozen frame-record contract).
+If V3 and either approved original disagree, **the approved original wins** and V3 is
+corrected. Do not "improve" a locked decision without a written approval from the
+supervisor and an entry in `docs/ASSUMPTIONS.md`.
+
+**Change rule.** A design fact lives in V3; the build order, branches and gates live here.
+When a design fact changes, update **V3 and PLAN.md in the same change** (and the
+relevant phase plan if execution changes). Build status stays in `docs/PHASE2.md` etc.;
+V3 is not a progress report.
 
 ## 2. What we are building
 
@@ -32,25 +42,27 @@ sit-down is rejected instead of alerted. Confirmed falls are scored on a transpa
 recovery attempt, adjusted by a resident fragility modifier, and every decision is
 explained with Grad-CAM and per-joint attribution. Two alerts are deliberately
 separated: a "fall detected" notification within 3–5 seconds, and a richer
-type–tier–reason update within 60 seconds. Multi-person tracking prevents a visitor
-from corrupting the resident's assessment.
+type–tier–reason update within 60 seconds that updates the same event record (never a
+new alarm). Multi-person tracking prevents a visitor from corrupting the resident's
+assessment.
 
 ## 3. Locked decisions
 
 | # | Decision | Source |
 |---|---|---|
-| L1 | **PyTorch + torchvision** for all learned models | PFD_Proposal §2 |
-| L2 | **Two alerts**: v1 "fall detected" in 3–5 s, v2 enriched in ≤60 s | PFD_Proposal §2, V2 Phase 6 |
-| L3 | **0–10 severity index** over five signals + fragility modifier + reason string | PFD_Proposal §2, V2 Feature 3 |
-| L4 | Confirmation = classifier probability **and** three context tests: impact zone, descent velocity, post-impact inactivity | V2 Feature 1, Phase 4 |
+| L1 | **PyTorch + torchvision** for all learned models | PFD_Proposal §2, V3 §4 |
+| L2 | **Two alerts**: v1 "fall detected" in 3–5 s, v2 enriched in ≤60 s; v2 updates **the same event record**, never a new alarm | PFD_Proposal §2, V2 Phase 6, V3 §2.3/§5.2 |
+| L3 | **0–10 severity index** over five signals + fragility modifier + reason string; published as a **provisional** tier, tier agreement reported within ±1; never called impact force | PFD_Proposal §2, V2 Feature 3, V3 §5.2/§9 |
+| L4 | Confirmation = classifier probability **and** three context tests: impact zone, descent velocity, post-impact inactivity | V2 Feature 1, V3 Phase 4 |
 | L5 | **STFT** windowing with a motion gate: 2 s window, 50 % overlap | PFD_Proposal §2, V2 Phase 3 |
-| L6 | **Multi-person tracking** with resident/visitor roles; resident track is locked at confirmation | V2 Feature 7 |
+| L6 | **Multi-person tracking** with resident/visitor roles; resident track is locked at confirmation. Committed design scope (Feature 7), built last; dropping it requires a supervisor decision | V2 Feature 7, V3 §9 |
 | L7 | Six-phase pipeline: capture/detect → track/pose → motion/classify → confirm → assess/XAI → alert/log | PFD_Proposal Figure 1 |
 | L8 | YOLOv8 + ByteTrack + MediaPipe Pose + Kalman | PFD_Proposal §2 |
 | L9 | Temporal Grad-CAM + per-joint occlusion for explanation | PFD_Proposal §2, V2 Feature 6 |
-| L10 | FastAPI backend, PostgreSQL **or** SQLite event store, WebSocket; optional dashboard | PFD_Proposal §2 |
-| L11 | 8-bit quantised edge export (ONNX / TensorRT / TFLite); Wi-Fi-only alerting | PFD_Proposal §2 |
+| L10 | FastAPI backend; PostgreSQL **or** SQLite event store; WebSocket; optional dashboard | PFD_Proposal §2, V3 §4 |
+| L11 | 8-bit quantised edge export (ONNX / TensorRT / TFLite); Wi-Fi-only alerting | PFD_Proposal §2, V3 §4 |
 | L12 | Subject-independent evaluation on UP-Fall; cross-dataset on URFD | PFD_Proposal §2, V2 §5 |
+| L13 | **FrameRecord JSONL**: one line per frame per tracked person; 17 COCO-order joints; `pose_valid` / `frame_ok`; `role` ∈ resident / visitor / unknown | Frozen Phase 0 contract, V3 §6.2 |
 
 ## 4. Phase map
 
@@ -67,10 +79,11 @@ self-contained: an agent can be handed that file alone and execute it.
 | 5 — Assessment & XAI | [`phases/05-assessment-xai/PLAN.md`](phases/05-assessment-xai/PLAN.md) | `phase/5-assessment-xai` | 3 | type + 0–10 + reason + attributions | monotonicity + deletion test |
 | 6 — Alerts & Logging | [`phases/06-alerts-logging/PLAN.md`](phases/06-alerts-logging/PLAN.md) | `phase/6-alerts-logging` | 3 | v1/v2 alerts + event store | v1 independent, latency measured |
 | 7 — Evaluation & Demo | [`phases/07-evaluation-demo/PLAN.md`](phases/07-evaluation-demo/PLAN.md) | `phase/7-evaluation-demo` | 4 | tables, cross-dataset, edge, demo | `python -m src.eval.run_all` reproduces every number |
-| 8 — Multi-person (optional) | [`phases/08-multi-person/PLAN.md`](phases/08-multi-person/PLAN.md) | `phase/8-multi-person` | 3 | roles, resident lock, assistance | visitor cannot corrupt severity |
+| 8 — Multi-person (committed, built last) | [`phases/08-multi-person/PLAN.md`](phases/08-multi-person/PLAN.md) | `phase/8-multi-person` | 3 | roles, resident lock, assistance | visitor cannot corrupt severity |
 
-**Semester split.** Semester 1: Phases 0–3. Semester 2: Phases 4–7, then 8 if time
-remains.
+**Semester split.** Semester 1: Phases 0–3. Semester 2: Phases 4–7, then 8. Phase 8 is
+part of the committed design (V2 Feature 7, in scope in V3) and is built last; dropping
+it requires a supervisor decision, not a schedule default.
 
 ## 5. How we work
 
@@ -120,7 +133,7 @@ preference — a half-created scaffold is harder to work in than an empty one.
 
 ## 6. Data contract — freeze in Phase 0
 
-One JSON object per line, one line per frame per tracked person.
+Recorded in V3 §6.2. One JSON object per line, one line per frame per tracked person.
 
 ```json
 {
@@ -147,8 +160,12 @@ One JSON object per line, one line per frame per tracked person.
 3. Missing joints are present with `c = 0`. Never drop rows, never reorder.
 4. Coordinates are pixels in the **original** frame, not the resized frame.
 5. `pose_valid == false` means no usable skeleton; downstream must handle it.
-6. Every window record carries `video_id`, `subject_id`, `t_start`, `t_end`.
-7. Every event record carries the alert timestamps and delivery status.
+6. `role` ∈ `resident` / `visitor` / `unknown`; `track_id = 0` is the placeholder when
+   no person is tracked. A track ID or role tag is never proof of identity.
+7. Every window record carries `video_id`, `subject_id`, `t_start`, `t_end`.
+8. Every event record carries the alert timestamps and delivery status. Alert v1 and
+   Alert v2 entries belong to one record keyed by the same `event_id`; Alert v2 updates
+   that record and is never a separate new alarm.
 
 Window record:
 
@@ -225,17 +242,18 @@ Created by later phases, **when that phase starts**:
 ## 8. Known risks — recorded, not silently changed
 
 These are real weaknesses of the approved design. They are tracked here so the thesis
-can discuss them honestly. They do **not** change the locked decisions.
+can discuss them honestly. They do **not** change the locked decisions. The same
+limitations and mitigations are recorded in V3 §9.
 
 | # | Risk | Mitigation |
 |---|---|---|
-| R1 | Two alerts can cause notification fatigue and the second may race the first | Measure v1→v2 gap; make v2 an update to the same record, never a new alarm |
-| R2 | A 0–10 severity index implies precision the pixel signal cannot support | Label the score **provisional**; report tier accuracy ±1; never call it impact force |
+| R1 | Two alerts can cause notification fatigue and the second may race the first | Measure v1→v2 gap; Alert v2 is an update to the same event record, never a new alarm |
+| R2 | A 0–10 severity index implies precision the pixel signal cannot support | Publish it as a provisional rule-based tier + reason; report tier agreement ±1; never call it impact force |
 | R3 | 2 s @ 30 fps ≈ 60 samples is coarse for STFT | Validate on held-out subjects; report frequency-resolution limits |
-| R4 | Resident/visitor role inference from track age is weak | Lock the resident track at confirmation; document failure modes; Phase 8 tests |
+| R4 | Resident/visitor role inference from track age and entry behaviour is weak | Lock the resident track at confirmation; document failure modes; Phase 8 tests the mechanism |
 | R5 | UP-Fall has only 17 subjects, all under 30 | Subject-independent splits; no claim of elderly performance |
-| R6 | Cross-dataset UP-Fall → URFD is expected to collapse | Pre-write the honest paragraph; report as-is |
-| R7 | No dataset carries severity ground truth | Treat severity as a rule index, not a learned label; state it |
+| R6 | Cross-dataset UP-Fall → URFD is expected to degrade or collapse | Pre-write the honest paragraph; report as-is |
+| R7 | No dataset carries severity ground truth | Treat severity as a rule index, not a learned label; publish provisional tier ±1; state it |
 | R8 | Pose fails when a person is on the floor | Log failure rate; Kalman prediction through short gaps; rules do not rely on pose alone |
 
 ## 9. Phase index

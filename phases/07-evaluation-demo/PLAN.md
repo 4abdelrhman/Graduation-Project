@@ -5,7 +5,7 @@
 | Branch | `phase/7-evaluation-demo` |
 | Duration | 4 weeks |
 | Depends on | Phases 3–6 |
-| Unblocks | Phase 8 (optional) |
+| Unblocks | Phase 8 (committed, built last) |
 | Official reference | `PFD_Proposal.pdf` §2; `Patient Fall DetectionV2.pdf` §5 (datasets, evaluation), model table (edge) |
 | Workstream | Dashboard & Evaluation (WS-D) · all |
 
@@ -119,4 +119,5 @@ phase is tagged `phase-7`.
 
 ## Handoff to Phase 8
 
-Phase 8 is optional. It starts only if Phases 0–7 are accepted.
+Phase 8 is part of the committed design and is built last. It starts only after
+Phases 0-7 are accepted; dropping it requires a supervisor decision.

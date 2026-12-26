@@ -38,7 +38,7 @@ Supervisor: **Dr. Mona M. Soliman**
 | 5 — Assessment & XAI | Planned | 0–10 severity score, explanations |
 | 6 — Alerts & logging | Planned | Fast alert, detailed update, event store |
 | 7 — Evaluation & demo | Planned | Final evaluation and demo |
-| 8 — Multi-person | Optional | Resident/visitor roles and locking |
+| 8 - Multi-person | Committed, built last | Resident/visitor roles and locking |
 
 ## The problem
 
@@ -129,6 +129,7 @@ python scripts/run_video.py fall-01-cam0.mp4
   `python scripts/run_video.py data/raw/fall-01-cam0.mp4`.
 - Supported extensions: `.mp4`, `.avi`, `.mov`, `.mkv`.
 - Press **Q** or **Esc** to stop, or close the preview window.
+- The window opens at the video’s actual frame size and remains resizable.
 - Metadata is saved automatically to a stable per-video folder (see below).
 
 What appears in the preview:
