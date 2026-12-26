@@ -139,6 +139,7 @@ class Preview:
         self.count = 0
         self.previous = None
         self.speed = 0.0
+        self.sized = False
         if folder:
             (folder / "events.jsonl").touch()
 
@@ -199,6 +200,9 @@ class Preview:
                     1,
                     cv2.LINE_AA,
                 )
+                if not self.sized:
+                    cv2.resizeWindow(TITLE, screen.shape[1], screen.shape[0])
+                    self.sized = True
                 cv2.imshow(TITLE, screen)
             if (
                 cv2.waitKey(1) & 255 in (27, ord("q"), ord("Q"))
@@ -250,7 +254,6 @@ def main(argv=None):
     try:
         if preview.show:
             cv2.namedWindow(TITLE, cv2.WINDOW_NORMAL)
-            cv2.resizeWindow(TITLE, 960, 780)
         with (
             closing(frames),
             closing(

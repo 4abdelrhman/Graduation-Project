@@ -50,8 +50,10 @@ def test_unavailable_camera(monkeypatch):
 
 def test_preview_and_exit(monkeypatch, tmp_path):
     images = []
+    sizes = []
     keys = iter([-1, -1, ord("q")])
     monkeypatch.setattr(cv2, "imshow", lambda _, img: images.append(img))
+    monkeypatch.setattr(cv2, "resizeWindow", lambda _, w, h: sizes.append((w, h)))
     monkeypatch.setattr(cv2, "waitKey", lambda _: next(keys))
     monkeypatch.setattr(cv2, "getWindowProperty", lambda *args: 1)
     view = live.Preview(tmp_path)
@@ -75,6 +77,7 @@ def test_preview_and_exit(monkeypatch, tmp_path):
         keep = view(live.Frame(i, i / 10, 10, img), [row])
         assert keep == (i < 2)
     assert view.count == 1
+    assert sizes == [(640, 522)]
     assert images[0][0, 0, 1] > images[0][0, 0, 2]
     assert images[1][0, 0, 2] > images[1][0, 0, 1]
     assert not img.any()
